@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { decodeHeic } from '../src/tools/heic/decode';
-import { HeicError } from '../src/tools/heic/plan';
+import { HeicError, sniffHeif } from '../src/tools/heic/plan';
 
 /**
- * Real decode tests: the fixtures are genuine HEIC files (see the note in tests/fixtures) and the
- * decoder is the same libheif WebAssembly bundle the browser tool uses. HEVC is lossy, so pixel
+ * Real decode tests: the fixtures are genuine HEIC/AVIF files (see the note in tests/fixtures) and
+ * the decoder is the same libheif WebAssembly bundle the browser tool uses. HEVC is lossy, so pixel
  * comparisons use a tolerance rather than exact equality.
  */
 
@@ -72,5 +72,22 @@ describe('decodeHeic', () => {
       const photo = await decodeHeic(await load(name));
       expect(photo.rgba.length).toBe(photo.width * photo.height * 4);
     }
+  });
+});
+
+describe('AVIF (HEIF with AV1)', () => {
+  test('the sniffer recognises a real AVIF as AV1', async () => {
+    expect(sniffHeif(await load('photo-avif.avif'))).toBe('av1');
+  });
+
+  test('the sniffer recognises the HEVC fixtures as HEVC', async () => {
+    expect(sniffHeif(await load('photo-plain.heic'))).toBe('hevc');
+    expect(sniffHeif(await load('photo-irot.heic'))).toBe('hevc');
+  });
+
+  test('libheif reads AVIF dimensions but cannot decode its pixels (the browser does that)', async () => {
+    // The bundle ships only a HEVC decoder, so decodeHeic fails on AV1. In the browser, decodePhoto
+    // routes AVIF to createImageBitmap instead; this test pins down why that fallback is needed.
+    await expect(decodeHeic(await load('photo-avif.avif'))).rejects.toMatchObject({ code: 'decode' });
   });
 });

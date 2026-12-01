@@ -1,8 +1,9 @@
-# HEIC fixtures
+# HEIC / HEIF fixtures
 
-Small, synthetic HEIC photos used by `tests/heic-decode.test.ts`. They are genuine HEIC files
-(HEVC inside an HEIF container), generated once with `pillow-heif` and committed so the decode
-tests run without any network or encoder.
+Small photos used by `tests/heic-decode.test.ts`. The `.heic` files are genuine HEIC (HEVC inside
+an HEIF container), generated once with `pillow-heif` and committed so the decode tests run without
+any network or encoder. The `.avif` file is a real AVIF (AV1 inside HEIF) used to test codec
+sniffing and the browser-decode fallback.
 
 - `photo-plain.heic` — 64×48 RGB gradient, no rotation. Dark top-left, bright red/blue top-right.
 - `photo-alpha.heic` — 32×40 RGBA, solid colour with alpha 128.
@@ -11,6 +12,9 @@ tests run without any network or encoder.
 - `photo-irot.heic` — `photo-plain.heic` with an `irot` property (angle 1 = 90° counter-clockwise)
   injected into `ipco` and associated with the primary item in `ipma`, the way iPhone photos store
   orientation. libheif applies it, so the upright result is 48×64.
+- `photo-avif.avif` — an 800×533 AVIF photo (`ftyp` brand `avif`, `av1C` config), from the libheif
+  repo's `examples/example.avif`. The libheif-js bundle has no AV1 decoder, so `decodeHeic` reads
+  its size but fails to decode it; in the browser `decodePhoto` routes it to `createImageBitmap`.
 
 Regenerating the plain/alpha/multi files (Python, `pip install pillow-heif`):
 

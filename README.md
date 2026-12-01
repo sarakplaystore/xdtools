@@ -95,19 +95,23 @@ under `/assets/` that do not match a file return 404.
   (a Word-made Thai test file reads า as ำ). Letters you do not touch are still drawn as before.
   Khmer is not affected when the font is matched exactly, because it is read from the glyphs.
 
-## HEIC converter
+## HEIC / HEIF converter
 
-Turns iPhone `.HEIC`/`.HEIF` photos into JPG or PNG, entirely on the device.
+Turns `.HEIC`, `.HEIF` and `.AVIF` photos into JPG or PNG, entirely on the device.
 
 - **Batch** — pick several photos at once; each is converted in turn and can be downloaded on its
   own, or all together as a ZIP.
 - **JPG or PNG** — JPG with a quality slider for small, shareable files; PNG for lossless output.
+- **HEVC and AV1** — HEIF is a container. iPhone HEIC carries HEVC, decoded with **libheif**
+  (WebAssembly); AVIF carries AV1, which the bundle cannot decode, so it is decoded with the
+  browser's own image decoder (`createImageBitmap`). The codec is sniffed from the file header, so
+  an AVIF-only batch never downloads the WebAssembly bundle. Anything libheif cannot decode falls
+  back to the browser too.
 - **Orientation** — iPhone photos store rotation as `irot`/`imir`; libheif applies it, so portraits
   come out upright.
 - **Very large photos** — a 48 MP photo is bigger than iOS Safari's canvas limit, so it is scaled
   down to fit (12 MP photos stay at full size). The result is labelled when this happens.
-- Decoding uses **libheif** compiled to WebAssembly (LGPL-3.0), bundled into the page's own script
-  so it works offline; ZIP packaging uses **fflate** (MIT). Licence texts: `public/licenses/`.
+- ZIP packaging uses **fflate** (MIT). Licence texts: `public/licenses/`.
 
 ## Fonts shipped with the site
 
@@ -134,7 +138,7 @@ src/engine/            the PDF editing engine — no UI, runs in Node and the br
   document.ts          EditorDocument: open → fonts → lines → build
 src/tools/pdf-editor/  the editor UI (state store, page view, edit card, fonts drawer)
 src/tools/video/       the video shrinker (demux, WebCodecs transcode, mux)
-src/tools/heic/        the HEIC converter (libheif decode, canvas encode, batch UI)
+src/tools/heic/        the HEIC/HEIF converter (codec sniff, libheif + browser decode, batch UI)
 src/app/, src/pages/   site shell, router, translations, home and tools pages
 tests/                 engine tests against PDFs from Chrome, MuPDF, fpdf2, ReportLab, pdf-lib
 ```

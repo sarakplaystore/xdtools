@@ -1,27 +1,61 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_QUALITY, MAX_CANVAS_PIXELS, clampQuality, fitCanvasBudget, isHeicFile, outputName, uniqueName } from '../src/tools/heic/plan';
+import { DEFAULT_QUALITY, MAX_CANVAS_PIXELS, clampQuality, fitCanvasBudget, isHeifFile, outputName, sniffHeif, uniqueName } from '../src/tools/heic/plan';
 
-describe('isHeicFile', () => {
+describe('isHeifFile', () => {
   test('accepts the extensions iPhone and Android use, in any case', () => {
-    expect(isHeicFile('IMG_1234.HEIC')).toBe(true);
-    expect(isHeicFile('IMG_1234.heic')).toBe(true);
-    expect(isHeicFile('photo.heif')).toBe(true);
-    expect(isHeicFile('photo.HIF')).toBe(true);
+    expect(isHeifFile('IMG_1234.HEIC')).toBe(true);
+    expect(isHeifFile('IMG_1234.heic')).toBe(true);
+    expect(isHeifFile('photo.heif')).toBe(true);
+    expect(isHeifFile('photo.HIF')).toBe(true);
+  });
+
+  test('accepts AVIF, the AV1 flavour of HEIF', () => {
+    expect(isHeifFile('photo.avif')).toBe(true);
+    expect(isHeifFile('photo.AVIF')).toBe(true);
+    expect(isHeifFile('photo', 'image/avif')).toBe(true);
   });
 
   test('accepts the MIME types when the name has no usable extension', () => {
-    expect(isHeicFile('photo', 'image/heic')).toBe(true);
-    expect(isHeicFile('photo', 'image/heif')).toBe(true);
-    expect(isHeicFile('photo', 'image/heic-sequence')).toBe(true);
+    expect(isHeifFile('photo', 'image/heic')).toBe(true);
+    expect(isHeifFile('photo', 'image/heif')).toBe(true);
+    expect(isHeifFile('photo', 'image/heic-sequence')).toBe(true);
   });
 
   test('rejects other photos and documents', () => {
-    expect(isHeicFile('IMG_1234.JPG')).toBe(false);
-    expect(isHeicFile('photo.png')).toBe(false);
-    expect(isHeicFile('document.pdf')).toBe(false);
-    expect(isHeicFile('photo', 'image/jpeg')).toBe(false);
-    expect(isHeicFile('photo')).toBe(false);
-    expect(isHeicFile('photo.heic.exe')).toBe(false);
+    expect(isHeifFile('IMG_1234.JPG')).toBe(false);
+    expect(isHeifFile('photo.png')).toBe(false);
+    expect(isHeifFile('photo.webp')).toBe(false);
+    expect(isHeifFile('document.pdf')).toBe(false);
+    expect(isHeifFile('photo', 'image/jpeg')).toBe(false);
+    expect(isHeifFile('photo')).toBe(false);
+    expect(isHeifFile('photo.heic.exe')).toBe(false);
+  });
+});
+
+// Helpers to craft minimal HEIF headers for the sniffer (no real encoding needed).
+const bytes = (...parts: number[][]) => new Uint8Array(parts.flat());
+const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const tag = (s: string) => [...s].map((c) => c.charCodeAt(0));
+const box = (type: string, payload: number[]) => [...u32(8 + payload.length), ...tag(type), ...payload];
+const ftyp = (major: string, compatible: string[] = []) => box('ftyp', [...tag(major), ...u32(0), ...compatible.flatMap(tag)]);
+
+describe('sniffHeif', () => {
+  test('the avif/avis brands mean AV1 outright', () => {
+    expect(sniffHeif(bytes(ftyp('avif')))).toBe('av1');
+    expect(sniffHeif(bytes(ftyp('avis')))).toBe('av1');
+    expect(sniffHeif(bytes(ftyp('mif1', ['avif'])))).toBe('av1');
+  });
+
+  test('a codec config box inside meta decides when the brand is generic', () => {
+    expect(sniffHeif(bytes(ftyp('mif1'), box('meta', tag('av1C'))))).toBe('av1');
+    expect(sniffHeif(bytes(ftyp('heic'), box('meta', tag('hvcC'))))).toBe('hevc');
+    expect(sniffHeif(bytes(ftyp('mif1'), box('meta', tag('hvcC'))))).toBe('hevc');
+  });
+
+  test('unrecognised or truncated input is unknown', () => {
+    expect(sniffHeif(bytes(ftyp('mif1'), box('meta', tag('xxxx'))))).toBe('unknown');
+    expect(sniffHeif(new Uint8Array([1, 2, 3]))).toBe('unknown');
+    expect(sniffHeif(new Uint8Array(0))).toBe('unknown');
   });
 });
 
