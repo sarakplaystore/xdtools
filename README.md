@@ -11,11 +11,14 @@ Nothing is uploaded. Files are read, edited and saved on the visitor's own devic
 | Home | `/` |
 | All tools | `/tools` |
 | PDF editor | `/tools/pdf-editor` |
+| Video shrinker | `/tools/video` |
+| HEIC to JPG/PNG | `/tools/heic` |
 
 The interface is in English and Khmer (switch in the header).
 
-Only the PDF editor is finished. The other seven tiles on the tools page (Photo to PDF, Merge,
-Split, Font Finder, Compress, Sign, QR Maker) are placeholders marked "Soon".
+The PDF editor, the video shrinker and the HEIC converter are finished. The other tiles on the
+tools page (Photo to PDF, Merge, Split, Font Finder, Compress, Sign, QR Maker) are placeholders
+marked "Soon".
 
 ## Run it
 
@@ -92,6 +95,20 @@ under `/assets/` that do not match a file return 404.
   (a Word-made Thai test file reads า as ำ). Letters you do not touch are still drawn as before.
   Khmer is not affected when the font is matched exactly, because it is read from the glyphs.
 
+## HEIC converter
+
+Turns iPhone `.HEIC`/`.HEIF` photos into JPG or PNG, entirely on the device.
+
+- **Batch** — pick several photos at once; each is converted in turn and can be downloaded on its
+  own, or all together as a ZIP.
+- **JPG or PNG** — JPG with a quality slider for small, shareable files; PNG for lossless output.
+- **Orientation** — iPhone photos store rotation as `irot`/`imir`; libheif applies it, so portraits
+  come out upright.
+- **Very large photos** — a 48 MP photo is bigger than iOS Safari's canvas limit, so it is scaled
+  down to fit (12 MP photos stay at full size). The result is labelled when this happens.
+- Decoding uses **libheif** compiled to WebAssembly (LGPL-3.0), bundled into the page's own script
+  so it works offline; ZIP packaging uses **fflate** (MIT). Licence texts: `public/licenses/`.
+
 ## Fonts shipped with the site
 
 - **Khmer OS 5.0** (12 fonts) — LGPL 2.1 or later, © Danh Hong and Open Forum of Cambodia.
@@ -116,6 +133,8 @@ src/engine/            the PDF editing engine — no UI, runs in Node and the br
   model.ts             lines and clusters of a page
   document.ts          EditorDocument: open → fonts → lines → build
 src/tools/pdf-editor/  the editor UI (state store, page view, edit card, fonts drawer)
+src/tools/video/       the video shrinker (demux, WebCodecs transcode, mux)
+src/tools/heic/        the HEIC converter (libheif decode, canvas encode, batch UI)
 src/app/, src/pages/   site shell, router, translations, home and tools pages
 tests/                 engine tests against PDFs from Chrome, MuPDF, fpdf2, ReportLab, pdf-lib
 ```

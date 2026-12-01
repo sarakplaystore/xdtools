@@ -19,7 +19,9 @@
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
+    "fflate": "^0.8.2",
     "harfbuzzjs": "1.6.4",
+    "libheif-js": "^1.23.5",
     "mp4-muxer": "^5.2.2",
     "mp4box": "^2.5.0",
     "pdfjs-dist": "6.5.438",
