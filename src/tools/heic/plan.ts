@@ -1,6 +1,7 @@
 /**
- * Planning for the HEIC converter: which files are photos, what the output is called, how big the
- * canvas may be. Pure functions only (no browser APIs), so they can be tested without a browser.
+ * Planning for the HEIC/HEIF converter: which files are photos, what codec they carry, what the
+ * output is called, how big the canvas may be. Pure functions only (no browser APIs), so they can
+ * be tested without a browser.
  */
 
 /** The two formats an iPhone photo can be turned into. */
@@ -30,15 +31,78 @@ export class HeicError extends Error {
   }
 }
 
-const HEIC_EXT = /\.(heic|heif|hif)$/i;
-const HEIC_MIME = /^image\/(heic|heif|heic-sequence|heif-sequence)$/i;
+const HEIF_EXT = /\.(heic|heif|hif|avif)$/i;
+const HEIF_MIME = /^image\/(heic|heif|heic-sequence|heif-sequence|avif|avif-sequence)$/i;
 
 /**
- * True for a file that looks like a HEIC/HEIF photo. The extension is the reliable signal: iOS
+ * True for a file that looks like a HEIF-family photo: iPhone HEIC, generic HEIF, or AVIF (HEIF
+ * with AV1, used by Android, Windows and the web). The extension is the reliable signal: iOS
  * sometimes hands over an empty MIME type, and some Android phones use image/heif.
  */
-export function isHeicFile(name: string, type?: string): boolean {
-  return HEIC_EXT.test(name) || (type ? HEIC_MIME.test(type) : false);
+export function isHeifFile(name: string, type?: string): boolean {
+  return HEIF_EXT.test(name) || (type ? HEIF_MIME.test(type) : false);
+}
+
+/** The codec inside a HEIF container. The libheif bundle only decodes HEVC; AV1 uses the browser. */
+export type HeifCodec = 'hevc' | 'av1' | 'unknown';
+
+function hasFourcc(region: Uint8Array, tag: string): boolean {
+  const a = tag.charCodeAt(0);
+  const b = tag.charCodeAt(1);
+  const c = tag.charCodeAt(2);
+  const d = tag.charCodeAt(3);
+  for (let i = 0; i + 4 <= region.length; i++) {
+    if (region[i] === a && region[i + 1] === b && region[i + 2] === c && region[i + 3] === d) return true;
+  }
+  return false;
+}
+
+/**
+ * Reads just enough of a HEIF file to tell HEVC from AV1, so the converter can pick the right
+ * decoder without loading the WebAssembly bundle for AVIF (which the browser decodes natively).
+ *
+ * The `ftyp` brands `avif`/`avis` mean AV1 outright; otherwise the codec configuration box inside
+ * `meta` decides (`av1C` → AV1, `hvcC` → HEVC). Anything unrecognised is 'unknown', which the
+ * converter handles by trying libheif and then the browser's own decoder.
+ */
+export function sniffHeif(bytes: Uint8Array): HeifCodec {
+  if (bytes.length < 12) return 'unknown';
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fourcc = (off: number) => String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+
+  let avifBrand = false;
+  let metaStart = -1;
+  let metaEnd = -1;
+  let off = 0;
+  while (off + 8 <= bytes.length) {
+    let size = view.getUint32(off);
+    const type = fourcc(off + 4);
+    if (size === 1) {
+      if (off + 16 > bytes.length) break;
+      size = Number(view.getBigUint64(off + 8));
+    } else if (size === 0) {
+      size = bytes.length - off;
+    }
+    if (size < 8 || off + size > bytes.length) break;
+    if (type === 'ftyp') {
+      if (fourcc(off + 8) === 'avif' || fourcc(off + 8) === 'avis') avifBrand = true;
+      for (let b = off + 16; b + 4 <= off + size; b += 4) {
+        const brand = fourcc(b);
+        if (brand === 'avif' || brand === 'avis') avifBrand = true;
+      }
+    } else if (type === 'meta') {
+      metaStart = off + 8;
+      metaEnd = off + size;
+    }
+    off += size;
+  }
+  if (avifBrand) return 'av1';
+  if (metaStart >= 0) {
+    const meta = bytes.subarray(metaStart, metaEnd);
+    if (hasFourcc(meta, 'av1C')) return 'av1';
+    if (hasFourcc(meta, 'hvcC')) return 'hevc';
+  }
+  return 'unknown';
 }
 
 /** "IMG_1234.HEIC" → "IMG_1234.jpg" (or .png). A name with no usable stem becomes "photo". */

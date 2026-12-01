@@ -1,4 +1,4 @@
-/** HEIC converter: pick iPhone photos → choose JPG or PNG → convert on this device → download. */
+/** HEIC/HEIF/AVIF converter: pick photos → choose JPG or PNG → convert on this device → download. */
 import { DragEvent, useEffect, useRef, useState } from 'react';
 import { zipSync } from 'fflate';
 import { Key, useI18n } from '../../app/i18n';
@@ -6,8 +6,9 @@ import { Link } from '../../app/router';
 import { IconBack, IconClose, IconHeic } from '../../components/icons';
 import { formatSize } from '../video/plan';
 import { triggerDownload, encodePhoto } from './convert';
-import { canDecode, decodeHeic, loadHeif } from './decode';
-import { DEFAULT_QUALITY, FORMATS, HeicError, OutputFormat, clampQuality, isHeicFile, outputName, uniqueName } from './plan';
+import { canDecode, loadHeif } from './decode';
+import { DEFAULT_QUALITY, FORMATS, HeicError, OutputFormat, clampQuality, isHeifFile, outputName, sniffHeif, uniqueName } from './plan';
+import { decodePhoto } from './read';
 import './heic.css';
 
 type Status = 'pending' | 'working' | 'done' | 'error';
@@ -67,7 +68,7 @@ export function HeicTool() {
   const choose = (list: FileList | File[] | null) => {
     if (!list) return;
     const all = Array.from(list);
-    const accepted = all.filter((f) => isHeicFile(f.name, f.type));
+    const accepted = all.filter((f) => isHeifFile(f.name, f.type));
     if (!accepted.length) {
       setNotice('heic.notimage');
       return;
@@ -76,8 +77,17 @@ export function HeicTool() {
     const added = accepted.map((file) => ({ id: ++idRef.current, file, status: 'pending' as Status }));
     setItems((prev) => [...prev, ...added]);
     setPhase('ready');
-    // Warm the decoder up while the user picks options, so the first convert does not wait on it.
-    void loadHeif().catch(() => {});
+    // Warm the HEVC decoder while the user picks options — but only if a photo might need it. AVIF
+    // is decoded by the browser, so an AVIF-only batch never downloads the 2 MB WebAssembly bundle.
+    void (async () => {
+      for (const f of accepted) {
+        const head = new Uint8Array(await f.slice(0, 65536).arrayBuffer());
+        if (sniffHeif(head) !== 'av1') {
+          await loadHeif();
+          return;
+        }
+      }
+    })().catch(() => {});
   };
 
   const onDrop = (e: DragEvent) => {
@@ -116,8 +126,7 @@ export function HeicTool() {
       if (ctrl.cancelled) break;
       setItems((prev) => prev.map((it) => (it.id === id ? { ...it, status: 'working' } : it)));
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const photo = await decodeHeic(bytes);
+        const photo = await decodePhoto(file);
         const result = await encodePhoto(photo, { format, quality });
         const url = URL.createObjectURL(result.blob);
         setItems((prev) =>
@@ -335,7 +344,7 @@ export function HeicTool() {
       <input
         ref={inputRef}
         type="file"
-        accept="image/heic,image/heif,.heic,.heif,.hif"
+        accept="image/heic,image/heif,image/avif,.heic,.heif,.hif,.avif"
         multiple
         hidden
         onChange={(e) => {
