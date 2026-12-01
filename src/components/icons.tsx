@@ -95,6 +95,14 @@ export const IconVideo = (p: P) => (
     <path d="m16 10.5 5-3v9l-5-3" />
   </Svg>
 );
+export const IconHeic = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="12" height="10" rx="2" fill={TINT} />
+    <circle cx="6.5" cy="7.5" r="1.2" fill="#fff" />
+    <path d="m4 12 3-2.5 2 1.8 2.5-2" />
+    <path d="M13 17.5h7m0 0-2.8-2.8M20 17.5l-2.8 2.8" />
+  </Svg>
+);
 export const IconSign = (p: P) => (
   <Svg {...p}>
     <path d="M3 17c2.5-6 4.5-9 6-9s.6 4-1 7c2-2.500 3.500-4 4.500-4s.5 2.500 1.500 2.500 1.500-1.500 3-1.500 1.500 1.500 4 1.500" />

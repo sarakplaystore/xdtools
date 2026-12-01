@@ -12,10 +12,13 @@ import { Link, useRouter } from './router';
 const PdfEditorPage = lazy(() => import('../pages/PdfEditorPage').catch(recoverMissingChunk));
 // The video shrinker has its own codec code; it loads only when it is opened.
 const VideoPage = lazy(() => import('../pages/VideoPage').catch(recoverMissingChunk));
+// The HEIC converter carries the libheif decoder; it loads only when it is opened.
+const HeicPage = lazy(() => import('../pages/HeicPage').catch(recoverMissingChunk));
 
 export const PDF_ROUTE = '/tools/pdf-editor';
 export const CREDIT_ROUTE = '/credit';
 export const VIDEO_ROUTE = '/tools/video';
+export const HEIC_ROUTE = '/tools/heic';
 
 function Header({ fixed }: { fixed: boolean }) {
   const { t, lang, setLang } = useI18n();
@@ -136,6 +139,7 @@ export function App() {
   else if (path === CREDIT_ROUTE) page = <Credit />;
   else if (isEditor) page = <PdfEditorPage />;
   else if (path === VIDEO_ROUTE) page = <VideoPage />;
+  else if (path === HEIC_ROUTE) page = <HeicPage />;
   else page = <NotFound />;
   return (
     <>
