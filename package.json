@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
-    "@types/node": "^22.0.0",
     "fflate": "^0.8.2",
     "harfbuzzjs": "1.6.4",
     "libheif-js": "^1.23.5",
@@ -30,6 +29,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.0",
