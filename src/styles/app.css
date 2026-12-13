@@ -317,3 +317,72 @@ a.tile:hover .tile__icon { animation: wiggle 0.5s ease; }
 @media (min-width: 720px) {
   .credit__stack { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- website edit mode (/edit) ---------- */
+.site-editor-bar {
+  position: sticky; top: 0; z-index: 1000; background: #0f1419; color: #fff;
+  border-bottom: 2px solid var(--blue); padding: 8px 16px; font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.site-editor-bar__inner {
+  max-width: 1080px; margin: 0 auto; display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.site-editor-bar__title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.site-editor-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+.site-editor-status { font-size: 12px; color: #34d399; background: rgba(52, 211, 153, 0.15); padding: 2px 8px; border-radius: 999px; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.site-editor-bar__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.site-editor-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #cbd5e1; cursor: pointer; }
+
+.site-editor-btn {
+  height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+}
+.site-editor-btn--code { background: #1e293b; color: #38bdf8; border-color: #334155; }
+.site-editor-btn--code:hover { background: #334155; }
+.site-editor-btn--save { background: var(--blue); color: #fff; }
+.site-editor-btn--save:hover { background: #1d52d8; }
+.site-editor-btn--ghost { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+.site-editor-btn--ghost:hover { background: #334155; }
+.site-editor-btn--exit { background: #2d1517; color: #f87171; border-color: #5c1d24; }
+.site-editor-btn--exit:hover { background: #5c1d24; }
+
+[data-editable-applied='true'] { transition: outline 0.15s; }
+[data-editable-applied='true']:hover { outline: 1.5px dashed var(--blue); outline-offset: 2px; border-radius: 4px; }
+[data-editable-applied='true']:focus { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; background: rgba(47, 107, 255, 0.05); }
+
+/* Drawer for custom HTML & backends */
+.site-editor-drawer {
+  position: fixed; inset: 44px 0 0 0; z-index: 1001; background: rgba(15, 20, 25, 0.7);
+  backdrop-filter: blur(4px); display: flex; justify-content: flex-end;
+}
+.site-editor-drawer__header {
+  display: flex; justify-content: space-between; align-items: center; padding: 16px;
+  background: #0f1419; color: #fff; border-bottom: 1px solid #1e293b;
+}
+.site-editor-drawer__header h3 { font-size: 15px; font-weight: 700; color: #fff; }
+.site-editor-drawer__close { background: transparent; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; }
+.site-editor-drawer__close:hover { color: #fff; }
+
+.site-editor-drawer__content {
+  width: min(560px, 100vw); height: 100%; background: #1a222c; color: #e2e8f0;
+  display: flex; flex-direction: column; gap: 14px; padding: 18px; overflow-y: auto;
+}
+.site-editor-field { display: flex; flex-direction: column; gap: 6px; }
+.site-editor-field label { font-size: 12px; font-weight: 600; color: #94a3b8; text-transform: uppercase; }
+.site-editor-field textarea {
+  width: 100%; min-height: 120px; padding: 10px; border-radius: 8px; border: 1px solid #334155;
+  background: #0f1419; color: #38bdf8; font-family: monospace; font-size: 12.5px; line-height: 1.45;
+  resize: vertical; outline: none;
+}
+.site-editor-field textarea:focus { border-color: var(--blue); }
+.site-editor-field input {
+  width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #334155;
+  background: #0f1419; color: #f1f5f9; font-family: monospace; font-size: 12.5px; outline: none;
+  border: 1px solid #334155;
+}
+.site-editor-field input:focus { border-color: var(--blue); }
+.site-editor-drawer__footer { display: flex; gap: 10px; margin-top: 10px; }
+

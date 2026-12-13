@@ -247,11 +247,6 @@ export const IconGlobe = (p: P) => (
     <path d="M3.500 12h17M12 3.500c2.500 2.500 3.500 5.500 3.500 8.500s-1 6-3.500 8.500c-2.500-2.500-3.500-5.500-3.500-8.500s1-6 3.500-8.500z" />
   </Svg>
 );
-export const IconCode = (p: P) => (
-  <Svg {...p}>
-    <path d="m8 9-5 3 5 3M16 9l5 3-5 3M14 4l-4 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
 export const IconLock = (p: P) => (
   <Svg {...p}>
     <rect x="5" y="10.500" width="14" height="10" rx="2.500" fill={TINT} />
