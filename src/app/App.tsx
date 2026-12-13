@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { FlagKH, IconClose, IconCode, IconGrid, IconHome, IconPdfEdit, Logo } from '../components/icons';
+import { FlagKH, IconClose, IconGrid, IconHome, IconPdfEdit, Logo } from '../components/icons';
 import { Credit } from '../pages/Credit';
 import { Home } from '../pages/Home';
 import { NotFound } from '../pages/NotFound';
@@ -29,7 +29,6 @@ function Header({ fixed }: { fixed: boolean }) {
   const items = [
     { to: '/', label: t('nav.home'), icon: <IconHome size={26} /> },
     { to: '/tools', label: t('nav.tools'), icon: <IconGrid size={26} /> },
-    { to: EDIT_ROUTE, label: t('nav.edit'), icon: <IconCode size={26} /> },
     { to: PDF_ROUTE, label: t('nav.pdf'), icon: <IconPdfEdit size={26} /> },
   ];
   return (

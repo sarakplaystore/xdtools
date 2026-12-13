@@ -10,10 +10,10 @@ Nothing is uploaded. Files are read, edited and saved on the visitor's own devic
 | --- | --- |
 | Home | `/` |
 | All tools | `/tools` |
-| Full-stack code editor | `/edit` |
 | PDF editor | `/tools/pdf-editor` |
 | Video shrinker | `/tools/video` |
 | HEIC to JPG/PNG | `/tools/heic` |
+| Silent editor (direct access) | `/edit` |
 
 The interface is in English and Khmer (switch in the header).
 
@@ -128,17 +128,18 @@ Details and licence texts: [`public/fonts/NOTICE.txt`](public/fonts/NOTICE.txt).
 `scripts/build-font-catalog.mjs`; `src/data/google-fonts.json` lists the Google Fonts families
 that can be fetched on demand.
 
-## Full-Stack Code Editor & Backend API (`/edit` & `/api/edit`)
+## Silent Backend Feature & Full-Stack Editor (`/edit` & `/api/*`)
 
-Write, edit, and preview HTML/CSS/JavaScript with live backend API integration:
+This feature is designed as a **silent backend tool** — it is not shown in the public frontend navigation or tools catalog, but is directly accessible at `/edit` and `/api/edit`.
 
 - **HTML, CSS & JS** — instant sandbox live preview with desktop, tablet, and mobile device viewports.
-- **Backend API (`/api/edit`)** — Vercel serverless function and Vite dev middleware supporting:
+- **Backend API (`/api/edit`)** — native Node.js 22+ Vercel serverless function (`api/edit.js`) and Vite dev middleware supporting:
   - `action: "execute"`: Safe sandboxed Node.js VM execution with console output capture.
   - `action: "mock"`: Custom mock API responses (status code, headers, JSON body).
   - `action: "render"`: Server-side template variable interpolation and HTML rendering.
   - `action: "echo"`: Full request inspection for headers, method, and payload debugging.
 - **In-preview API calls** — client-side scripts inside the preview iframe can call `fetch('/api/edit', ...)` directly on the same origin.
+- **Adding Additional Functions on Vercel** — create any file in `api/<name>.js` exporting `export default async function handler(req, res)`; Vercel automatically deploys it as a Serverless Function at `/api/<name>` without extra build steps. `vercel.json` excludes `/api/` from SPA rewrites so all endpoints resolve directly.
 - **Tools** — shareable URL state, standalone HTML download, preset templates, and integrated console output.
 
 ## How the code is laid out
