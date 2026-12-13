@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { SiteEditor } from '../components/SiteEditor';
 import { FlagKH, IconClose, IconGrid, IconHome, IconPdfEdit, Logo } from '../components/icons';
 import { Credit } from '../pages/Credit';
 import { Home } from '../pages/Home';
@@ -16,7 +15,6 @@ const VideoPage = lazy(() => import('../pages/VideoPage').catch(recoverMissingCh
 // The HEIC converter carries the libheif decoder; it loads only when it is opened.
 const HeicPage = lazy(() => import('../pages/HeicPage').catch(recoverMissingChunk));
 
-export const EDIT_ROUTE = '/edit';
 export const PDF_ROUTE = '/tools/pdf-editor';
 export const CREDIT_ROUTE = '/credit';
 export const VIDEO_ROUTE = '/tools/video';
@@ -136,16 +134,15 @@ export function App() {
   }, []);
   const isEditor = path === PDF_ROUTE;
   let page;
-  if (path === '/' || path === EDIT_ROUTE) page = <Home />;
+  if (path === '/') page = <Home />;
   else if (path === '/tools') page = <Tools />;
   else if (path === CREDIT_ROUTE) page = <Credit />;
-  else if (path === PDF_ROUTE) page = <PdfEditorPage />;
+  else if (isEditor) page = <PdfEditorPage />;
   else if (path === VIDEO_ROUTE) page = <VideoPage />;
   else if (path === HEIC_ROUTE) page = <HeicPage />;
   else page = <NotFound />;
   return (
     <>
-      <SiteEditor />
       {booting && (
         <div className="boot" aria-live="polite">
           <div className="boot__spin" />

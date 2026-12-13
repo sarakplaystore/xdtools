@@ -13,7 +13,6 @@ Nothing is uploaded. Files are read, edited and saved on the visitor's own devic
 | PDF editor | `/tools/pdf-editor` |
 | Video shrinker | `/tools/video` |
 | HEIC to JPG/PNG | `/tools/heic` |
-| Website editor (redirects to domain path) | `/edit` |
 
 The interface is in English and Khmer (switch in the header).
 
@@ -127,15 +126,6 @@ Details and licence texts: [`public/fonts/NOTICE.txt`](public/fonts/NOTICE.txt).
 `src/data/font-catalog.json` (shipped fonts plus the Khmer OS archive on GitHub) is produced by
 `scripts/build-font-catalog.mjs`; `src/data/google-fonts.json` lists the Google Fonts families
 that can be fetched on demand.
-
-## Website In-Place Editor (`/edit`)
-
-Visiting `/edit` redirects to the domain path (`/?edit=true`) and activates the in-place Website Editor:
-
-- **Click-to-Edit Text** — click any text, headline, or paragraph directly on the website to edit it live.
-- **Add Custom HTML & Backends** — injects custom HTML code, `<script>`, `<style>`, `<meta>` tags, or backend webhook endpoints into the website's `<head>` or `<body>`.
-- **Save & Export** — persists edits to `localStorage` and allows exporting the updated website HTML.
-- **Clean Public UI** — regular visitors browsing `/` or `/tools` see a clean website with no editor UI.
 
 ## How the code is laid out
 
