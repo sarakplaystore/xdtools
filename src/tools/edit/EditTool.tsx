@@ -5,7 +5,7 @@ import './edit.css';
 import { TEMPLATES } from './templates';
 
 type CodeTab = 'html' | 'css' | 'js' | 'backend';
-type ViewTab = 'preview' | 'backend_tester' | 'console';
+type ViewTab = 'preview' | 'backend_tester' | 'guide' | 'console';
 type DeviceMode = 'desktop' | 'tablet' | 'mobile';
 
 interface ConsoleEntry {
@@ -421,6 +421,14 @@ ${js}
 
                 <button
                   type="button"
+                  className={'editor-tab' + (activeViewTab === 'guide' ? ' is-active' : '')}
+                  onClick={() => setActiveViewTab('guide')}
+                >
+                  <span>Backend & Vercel Guide</span>
+                </button>
+
+                <button
+                  type="button"
                   className={'editor-tab' + (activeViewTab === 'console' ? ' is-active' : '')}
                   onClick={() => setActiveViewTab('console')}
                 >
@@ -528,6 +536,72 @@ ${js}
                       {apiResult || 'Click "Send Request" to test the real /api/edit backend endpoint.'}
                     </pre>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* Backend & Vercel Guide */}
+            {activeViewTab === 'guide' && (
+              <div className="guide-panel">
+                <div className="guide-card">
+                  <h3>⚡ Silent Backend Feature Architecture</h3>
+                  <p>
+                    This full-stack editor and its backend APIs are configured as a <strong>silent backend feature</strong>. It is not advertised in the public navigation bar or tool grids, but is directly accessible at <code>/edit</code> and via API at <code>/api/edit</code>.
+                  </p>
+                </div>
+
+                <div className="guide-card">
+                  <h3>🚀 Adding Additional Functions on Vercel</h3>
+                  <p>
+                    Vercel automatically turns any file placed in the <code>api/</code> directory into a Serverless Function with zero extra configuration.
+                  </p>
+                  <p>To add a new endpoint (for example, <code>/api/custom</code>):</p>
+                  <ol className="guide-list">
+                    <li>Create <code>api/custom.js</code> in your repository.</li>
+                    <li>Export an <code>async function handler(req, res)</code>:</li>
+                  </ol>
+                  <div className="guide-code">{`// api/custom.js
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Content-Type', 'application/json');
+
+  if (req.method === 'POST') {
+    const { message } = req.body || {};
+    return res.status(200).json({ status: 'ok', received: message });
+  }
+
+  return res.status(200).json({ status: 'ready', endpoint: '/api/custom' });
+}`}</div>
+                  <p style={{ marginTop: 8 }}>
+                    In <code>vercel.json</code>, the SPA rewrite rule is already configured with <code>(?!...|api/)</code>, so all requests to <code>/api/*</code> are immediately routed directly to your Vercel serverless functions without being rewritten to <code>index.html</code>.
+                  </p>
+                </div>
+
+                <div className="guide-card">
+                  <h3>📡 Calling Backend from Frontend Client Code</h3>
+                  <p>Inside your HTML/JavaScript, make standard <code>fetch()</code> requests to any backend endpoint:</p>
+                  <div className="guide-code">{`// Client-side JavaScript (client.js)
+const response = await fetch('/api/edit', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    action: 'execute',
+    code: 'console.log("Hello server"); return { math: 10 * 4.2 };'
+  })
+});
+const data = await response.json();
+console.log('Result:', data.result);`}</div>
+                </div>
+
+                <div className="guide-card">
+                  <h3>🛠️ Supported Actions on /api/edit</h3>
+                  <ul className="guide-list">
+                    <li><code>action: "execute"</code> — Executes sandboxed Node.js VM code and returns output, errors, and return values.</li>
+                    <li><code>action: "mock"</code> — Simulates custom HTTP status codes (200, 201, 404, 500), custom headers, and response payloads.</li>
+                    <li><code>action: "render"</code> — Performs server-side HTML template variable interpolation (<code>{"{{variable}}"}</code>).</li>
+                    <li><code>action: "echo"</code> — Inspects incoming headers, method, and payload for network debugging.</li>
+                    <li><code>GET /api/edit</code> — Health check returning server uptime, timestamp, and documentation.</li>
+                  </ul>
                 </div>
               </div>
             )}

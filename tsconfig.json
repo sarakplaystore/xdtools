@@ -14,7 +14,7 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": false,
     "noEmit": true,
-    "types": ["vite/client", "node"]
+    "types": ["node"]
   },
-  "include": ["src", "tests", "scripts", "vite.config.ts", "api"]
+  "include": ["src", "tests", "scripts", "vite.config.ts"]
 }

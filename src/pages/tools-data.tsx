@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import type { Key } from '../app/i18n';
-import { IconCode, IconCompress, IconFont, IconHeic, IconMerge, IconPdfEdit, IconPhoto, IconQr, IconSign, IconSplit, IconVideo } from '../components/icons';
+import { IconCompress, IconFont, IconHeic, IconMerge, IconPdfEdit, IconPhoto, IconQr, IconSign, IconSplit, IconVideo } from '../components/icons';
 
 export interface ToolDef {
   key: Key;
@@ -10,7 +10,6 @@ export interface ToolDef {
 }
 
 export const TOOLS: ToolDef[] = [
-  { key: 'tool.codeeditor', icon: <IconCode size={40} />, to: '/edit' },
   { key: 'tool.pdf', icon: <IconPdfEdit size={40} />, to: '/tools/pdf-editor' },
   { key: 'tool.photo', icon: <IconPhoto size={40} /> },
   { key: 'tool.merge', icon: <IconMerge size={40} /> },
