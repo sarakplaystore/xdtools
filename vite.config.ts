@@ -1,8 +1,28 @@
+process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = 'true';
+
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { handleEditApi } from './src/engine/editApi';
+
+function editApiPlugin(): Plugin {
+  return {
+    name: 'xdtools-edit-api',
+    configureServer(server) {
+      server.middlewares.use('/api/edit', async (req, res) => {
+        await handleEditApi(req, res);
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/edit', async (req, res) => {
+        await handleEditApi(req, res);
+      });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), editApiPlugin()],
   server: {
     host: '0.0.0.0',
     port: 5173,

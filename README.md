@@ -10,6 +10,7 @@ Nothing is uploaded. Files are read, edited and saved on the visitor's own devic
 | --- | --- |
 | Home | `/` |
 | All tools | `/tools` |
+| Full-stack code editor | `/edit` |
 | PDF editor | `/tools/pdf-editor` |
 | Video shrinker | `/tools/video` |
 | HEIC to JPG/PNG | `/tools/heic` |
@@ -126,6 +127,19 @@ Details and licence texts: [`public/fonts/NOTICE.txt`](public/fonts/NOTICE.txt).
 `src/data/font-catalog.json` (shipped fonts plus the Khmer OS archive on GitHub) is produced by
 `scripts/build-font-catalog.mjs`; `src/data/google-fonts.json` lists the Google Fonts families
 that can be fetched on demand.
+
+## Full-Stack Code Editor & Backend API (`/edit` & `/api/edit`)
+
+Write, edit, and preview HTML/CSS/JavaScript with live backend API integration:
+
+- **HTML, CSS & JS** — instant sandbox live preview with desktop, tablet, and mobile device viewports.
+- **Backend API (`/api/edit`)** — Vercel serverless function and Vite dev middleware supporting:
+  - `action: "execute"`: Safe sandboxed Node.js VM execution with console output capture.
+  - `action: "mock"`: Custom mock API responses (status code, headers, JSON body).
+  - `action: "render"`: Server-side template variable interpolation and HTML rendering.
+  - `action: "echo"`: Full request inspection for headers, method, and payload debugging.
+- **In-preview API calls** — client-side scripts inside the preview iframe can call `fetch('/api/edit', ...)` directly on the same origin.
+- **Tools** — shareable URL state, standalone HTML download, preset templates, and integrated console output.
 
 ## How the code is laid out
 

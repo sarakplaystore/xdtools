@@ -131,6 +131,9 @@ self.addEventListener('fetch', (event) => {
   // keeps those in its own cache).
   if (url.origin !== self.location.origin) return;
 
+  // Do not intercept or cache backend API calls.
+  if (url.pathname.startsWith('/api/')) return;
+
   // Pages: every route is the same document, so answer from the cached shell.
   if (request.mode === 'navigate') {
     // Both `respondWith` and `waitUntil` have to be called while the event is still being
