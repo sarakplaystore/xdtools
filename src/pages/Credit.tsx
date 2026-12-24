@@ -11,7 +11,6 @@ const STACK = [
   { name: 'Khmer OS fonts', why: 'the Cambodian typography, by Danh Hong and the KhmerOS project' },
   { name: 'Google Fonts', why: 'everything else, fetched only when a document needs it' },
   { name: 'libheif (WebAssembly)', why: 'reading iPhone HEIC photos, on your device' },
-  { name: 'fflate', why: 'zipping converted photos for one download' },
 ];
 
 export function Credit() {
@@ -57,10 +56,6 @@ export function Credit() {
         {t('credit.heic.licence')}{' '}
         <a className="ftr__link" href="/licenses/libheif-LGPL-3.0.txt" target="_blank" rel="noopener">
           libheif
-        </a>
-        {' · '}
-        <a className="ftr__link" href="/licenses/fflate-MIT.txt" target="_blank" rel="noopener">
-          fflate
         </a>
       </p>
 

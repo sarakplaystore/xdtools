@@ -64,22 +64,3 @@ export function fitCanvasBudget(w: number, h: number, maxPixels = MAX_CANVAS_PIX
   const scale = Math.sqrt(maxPixels / area);
   return { width: Math.max(1, Math.floor(w * scale)), height: Math.max(1, Math.floor(h * scale)) };
 }
-
-/**
- * A ZIP cannot hold two files with the same name. Returns `name` if it is free, otherwise
- * "name-2.ext", "name-3.ext", … and records whichever it returns in `used`.
- */
-export function uniqueName(name: string, used: Set<string>): string {
-  if (!used.has(name)) {
-    used.add(name);
-    return name;
-  }
-  const dot = name.lastIndexOf('.');
-  const stem = dot > 0 ? name.slice(0, dot) : name;
-  const ext = dot > 0 ? name.slice(dot) : '';
-  let i = 2;
-  while (used.has(`${stem}-${i}${ext}`)) i++;
-  const out = `${stem}-${i}${ext}`;
-  used.add(out);
-  return out;
-}

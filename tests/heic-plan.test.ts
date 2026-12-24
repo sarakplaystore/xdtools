@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_QUALITY, MAX_CANVAS_PIXELS, clampQuality, fitCanvasBudget, isHeicFile, outputName, uniqueName } from '../src/tools/heic/plan';
+import { DEFAULT_QUALITY, MAX_CANVAS_PIXELS, clampQuality, fitCanvasBudget, isHeicFile, outputName } from '../src/tools/heic/plan';
 
 describe('isHeicFile', () => {
   test('accepts the extensions iPhone and Android use, in any case', () => {
@@ -87,26 +87,5 @@ describe('fitCanvasBudget', () => {
     const { width, height } = fitCanvasBudget(1000, 1000, 10000);
     expect(width * height).toBeLessThanOrEqual(10000);
     expect(width).toBe(height);
-  });
-});
-
-describe('uniqueName', () => {
-  test('a free name is kept as-is', () => {
-    const used = new Set<string>();
-    expect(uniqueName('a.jpg', used)).toBe('a.jpg');
-    expect(used.has('a.jpg')).toBe(true);
-  });
-
-  test('collisions get -2, -3, … before the extension', () => {
-    const used = new Set<string>();
-    expect(uniqueName('a.jpg', used)).toBe('a.jpg');
-    expect(uniqueName('a.jpg', used)).toBe('a-2.jpg');
-    expect(uniqueName('a.jpg', used)).toBe('a-3.jpg');
-    expect(uniqueName('a.png', used)).toBe('a.png');
-  });
-
-  test('a name with no extension still gets a suffix', () => {
-    const used = new Set<string>(['photo']);
-    expect(uniqueName('photo', used)).toBe('photo-2');
   });
 });
