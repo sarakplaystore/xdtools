@@ -3,6 +3,7 @@ import { FlagKH, IconClose, IconGrid, IconHome, IconPdfEdit, Logo } from '../com
 import { Credit } from '../pages/Credit';
 import { Home } from '../pages/Home';
 import { NotFound } from '../pages/NotFound';
+import RandomLinkPage from '../pages/RandomLinkPage';
 import { Tools } from '../pages/Tools';
 import { PageBoundary, recoverMissingChunk } from './chunks';
 import { useI18n } from './i18n';
@@ -18,6 +19,7 @@ const HeicPage = lazy(() => import('../pages/HeicPage').catch(recoverMissingChun
 const QrPage = lazy(() => import('../pages/QrPage').catch(recoverMissingChunk));
 
 export const QR_ROUTE = '/tools/qr';
+export const RANDOM_LINK_ROUTE = '/r';
 export const PDF_ROUTE = '/tools/pdf-editor';
 export const CREDIT_ROUTE = '/credit';
 export const VIDEO_ROUTE = '/tools/video';
@@ -144,6 +146,7 @@ export function App() {
   else if (path === VIDEO_ROUTE) page = <VideoPage />;
   else if (path === HEIC_ROUTE) page = <HeicPage />;
   else if (path === QR_ROUTE) page = <QrPage />;
+  else if (path === RANDOM_LINK_ROUTE) page = <RandomLinkPage />;
   else page = <NotFound />;
   return (
     <>
@@ -180,12 +183,6 @@ export function App() {
         </PageBoundary>
       </main>
       {!isEditor && <Footer />}
-      {!isEditor && (
-        <Link to={PDF_ROUTE} className="fab">
-          <IconPdfEdit size={20} />
-          <span>{t('cta.float')}</span>
-        </Link>
-      )}
       <Splash />
     </>
   );
