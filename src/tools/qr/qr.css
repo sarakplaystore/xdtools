@@ -24,6 +24,28 @@
 }
 .qr-tool__mode.is-active { background: var(--bg); color: var(--ink); box-shadow: 0 1px 4px rgba(15, 20, 25, 0.1); }
 
+.qr-tool__condition {
+  max-width: 880px;
+  margin: 16px auto 0;
+  padding: 14px clamp(14px, 3vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  display: grid;
+  gap: 10px;
+}
+.qr-tool__condition-label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.qr-tool__when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.qr-tool__when-opt {
+  display: grid; justify-items: start; gap: 2px; padding: 10px 12px; min-width: 0; text-align: left;
+  border: 1px solid #cfd6e0; border-radius: 14px; background: #fff; font: inherit; cursor: pointer;
+}
+.qr-tool__when-opt b { font-size: 14.5px; }
+.qr-tool__when-opt span { color: var(--ink-3); font-size: 12px; line-height: 1.35; }
+.qr-tool__when-opt:hover { border-color: var(--blue); }
+.qr-tool__when-opt.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.qr-tool__condition-note { font-size: 13px; color: var(--ink-2); }
+
 .qr-tool__grid {
   display: grid;
   gap: 16px;

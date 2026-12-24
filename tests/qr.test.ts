@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeQr, encodeRandomQr, QR_MAX_BYTES } from '../src/tools/qr/encode';
+import { encodeQr, encodeRandomQr, encodeScanRandomQr, QR_MAX_BYTES } from '../src/tools/qr/encode';
 import {
   RANDOM_LINK_PATH,
   classifyEntry,
@@ -100,6 +100,32 @@ describe('2+ entries in one QR (random pick)', () => {
     expect(encodeRandomQr(['', '  '])).toEqual({ status: 'need-entries', bytes: 0, count: 0 });
     expect(encodeRandomQr([khqr1, ''])).toEqual({ status: 'need-entries', bytes: 0, count: 1 });
     expect(encodeRandomQr(['x'.repeat(QR_MAX_BYTES + 1), 'short'], 0).status).toBe('too-long');
+  });
+});
+
+describe('2+ entries in one QR (random on each scan)', () => {
+  const origin = 'https://xdtools-pi.vercel.app';
+
+  it('encodes a /r link that carries every entry in its fragment', () => {
+    const entries = ['  hello world  ', 'សួស្ដី 🌏\nsecond line', 'https://example.com/a?x=1'];
+    const result = encodeScanRandomQr(entries, origin);
+    if (result.status !== 'ready') throw new Error(`Expected a QR code, got ${result.status}`);
+    expect(result.index).toBe(-1);
+    expect(result.count).toBe(3);
+    expect(result.payload.startsWith(`${origin}${RANDOM_LINK_PATH}#`)).toBe(true);
+    expect(result.bytes).toBe(Buffer.byteLength(result.payload));
+    expect(result.svgUrl).toBe(ready(result.payload).svgUrl);
+    const parsed = new URL(result.payload);
+    expect(parsed.origin + parsed.pathname).toBe(origin + RANDOM_LINK_PATH);
+    expect(parsed.search).toBe('');
+    expect(decodeRandomLinkHash(parsed.hash)).toEqual(entries);
+  });
+
+  it('requires at least two entries and enforces the QR byte limit', () => {
+    expect(encodeScanRandomQr(['', '  '], origin)).toEqual({ status: 'need-entries', bytes: 0, count: 0 });
+    expect(encodeScanRandomQr(['https://example.com', ''], origin)).toEqual({ status: 'need-entries', bytes: 0, count: 1 });
+    const long = Array.from({ length: 15 }, (_, i) => `https://example.com/very/long/path-${i}?data=${'x'.repeat(80)}`);
+    expect(encodeScanRandomQr(long, origin).status).toBe('too-long');
   });
 });
 
