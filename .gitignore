@@ -4,7 +4,8 @@ dist/
 *.log
 .DS_Store
 .vercel/
-# copied from node_modules/pdfjs-dist by `npm run assets`
+# copied from node_modules by `npm run assets`
 public/pdfjs/
+public/wasm/
 # local scratch output from tests
 tests/.out/
