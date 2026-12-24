@@ -6,7 +6,7 @@ import { decodeHeic, setHeifWasmLoader } from '../src/tools/heic/decode';
 /** Checks the browser path: fetch `/wasm/libheif.wasm` and compile it asynchronously. */
 test('loads libheif.wasm over fetch like a browser does', async () => {
   setHeifWasmLoader(null);
-  const wasm = await readFile(fileURLToPath(new URL('../public/wasm/libheif.wasm', import.meta.url)));
+  const wasm = await readFile(fileURLToPath(import.meta.resolve('libheif-js/libheif-wasm/libheif.wasm')));
   const fetchMock = vi.fn(async (url: string) => {
     expect(url).toBe('/wasm/libheif.wasm');
     return { ok: true, status: 200, arrayBuffer: async () => wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) };

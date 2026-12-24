@@ -2,37 +2,42 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { Link } from '../app/router';
 import { IconBack, IconClose, IconDownload, IconQr, IconShield } from '../components/icons';
-import { encodeQr, encodeRandomQr, qrPngUrl, QR_MAX_BYTES } from '../tools/qr/encode';
+import { encodeQr, encodeRandomQr, encodeScanRandomQr, qrPngUrl, QR_MAX_BYTES } from '../tools/qr/encode';
 import { RANDOM_MIN_ENTRIES, pickRandom } from '../tools/qr/random';
 import '../tools/qr/qr.css';
 
 type Mode = 'single' | 'random';
+type PickWhen = 'now' | 'scan';
 const MAX_ENTRIES = 20;
 
 export default function QrPage() {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('single');
+  const [pickWhen, setPickWhen] = useState<PickWhen>('now');
   const [text, setText] = useState('');
   const [entries, setEntries] = useState<string[]>(['', '']);
   const [picked, setPicked] = useState<number | null>(null);
   const [downloadError, setDownloadError] = useState(false);
   const [copied, setCopied] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const single = useMemo(() => encodeQr(text), [text]);
-  const random = useMemo(() => encodeRandomQr(entries, picked ?? undefined), [entries, picked]);
+  const randomNow = useMemo(() => encodeRandomQr(entries, picked ?? undefined), [entries, picked]);
+  const randomScan = useMemo(() => encodeScanRandomQr(entries, origin), [entries, origin]);
+  const random = pickWhen === 'now' ? randomNow : randomScan;
   const result = mode === 'single' ? single : random;
   const tooLong = result.status === 'too-long';
   const started = entries.some((entry) => entry.trim());
 
   // Keep the chosen entry stable while editing; re-roll only when the pick becomes invalid.
   useEffect(() => {
-    if (random.status === 'ready') {
-      if (picked !== random.index) setPicked(random.index);
+    if (randomNow.status === 'ready') {
+      if (picked !== randomNow.index) setPicked(randomNow.index);
     } else if (picked !== null) {
       setPicked(null);
     }
-  }, [random, picked]);
+  }, [randomNow, picked]);
 
   useEffect(() => {
     if (!copied) return;
@@ -43,6 +48,11 @@ export default function QrPage() {
   function switchMode(next: Mode) {
     setMode(next);
     setDownloadError(false);
+    setCopied(false);
+  }
+
+  function switchWhen(next: PickWhen) {
+    setPickWhen(next);
     setCopied(false);
   }
 
@@ -151,6 +161,37 @@ export default function QrPage() {
         </button>
       </div>
 
+      {mode === 'random' && (
+        <div className="qr-tool__condition">
+          <span className="qr-tool__condition-label">{t('qr.random.when.label')}</span>
+          <div className="qr-tool__when" role="radiogroup" aria-label={t('qr.random.when.label')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={pickWhen === 'now'}
+              className={'qr-tool__when-opt' + (pickWhen === 'now' ? ' is-on' : '')}
+              onClick={() => switchWhen('now')}
+            >
+              <b>{t('qr.random.when.now')}</b>
+              <span>{t('qr.random.when.now.hint')}</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={pickWhen === 'scan'}
+              className={'qr-tool__when-opt' + (pickWhen === 'scan' ? ' is-on' : '')}
+              onClick={() => switchWhen('scan')}
+            >
+              <b>{t('qr.random.when.scan')}</b>
+              <span>{t('qr.random.when.scan.hint')}</span>
+            </button>
+          </div>
+          <p className="qr-tool__condition-note">
+            {t(pickWhen === 'now' ? 'qr.random.when.now.note' : 'qr.random.when.scan.note')}
+          </p>
+        </div>
+      )}
+
       <div className="qr-tool__grid">
         <div className="qr-tool__card">
           {mode === 'single' ? (
@@ -185,7 +226,7 @@ export default function QrPage() {
               <div className="qr-tool__links">
                 {entries.map((entry, i) => (
                   <div
-                    className={'qr-tool__link-row' + (random.status === 'ready' && random.index === i ? ' is-picked' : '')}
+                    className={'qr-tool__link-row' + (pickWhen === 'now' && random.status === 'ready' && random.index === i ? ' is-picked' : '')}
                     key={i}
                   >
                     <span className="qr-tool__link-num" aria-hidden="true">{i + 1}</span>
@@ -267,9 +308,11 @@ export default function QrPage() {
                 <button type="button" className="btn btn--ghost btn--sm" onClick={copyPayload}>
                   {copied ? t('qr.random.copied') : t('qr.random.copy')}
                 </button>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={rollAnother}>
-                  {t('qr.random.another')}
-                </button>
+                {pickWhen === 'now' && (
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={rollAnother}>
+                    {t('qr.random.another')}
+                  </button>
+                )}
               </div>
             </div>
           )}
