@@ -19,5 +19,5 @@ export const TOOLS: ToolDef[] = [
   { key: 'tool.video', icon: <IconVideo size={40} />, to: '/tools/video' },
   { key: 'tool.heic', icon: <IconHeic size={40} />, to: '/tools/heic' },
   { key: 'tool.sign', icon: <IconSign size={40} /> },
-  { key: 'tool.qr', icon: <IconQr size={40} /> },
+  { key: 'tool.qr', icon: <IconQr size={40} />, to: '/tools/qr' },
 ];

@@ -13,12 +13,15 @@ Nothing is uploaded. Files are read, edited and saved on the visitor's own devic
 | PDF editor | `/tools/pdf-editor` |
 | Video shrinker | `/tools/video` |
 | HEIC to JPG/PNG | `/tools/heic` |
+| QR Maker | `/tools/qr` |
 
 The interface is in English and Khmer (switch in the header).
 
-The PDF editor, the video shrinker and the HEIC converter are finished. The other tiles on the
-tools page (Photo to PDF, Merge, Split, Font Finder, Compress, Sign, QR Maker) are placeholders
-marked "Soon".
+Photo to PDF, Merge, Split, Font Finder, Compress, and Sign are placeholders marked "Soon".
+
+QR Maker turns links or text (including Khmer) into QR codes with a live preview and PNG and
+SVG downloads. It runs entirely in the browser using [Lean QR](https://github.com/davidje13/lean-qr)
+([MIT licence](public/licenses/lean-qr-MIT.txt)).
 
 ## Run it
 
