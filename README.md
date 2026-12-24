@@ -20,9 +20,10 @@ The interface is in English and Khmer (switch in the header).
 Photo to PDF, Merge, Split, Font Finder, Compress, and Sign are placeholders marked "Soon".
 
 QR Maker turns links or text (including Khmer) into QR codes with a live preview and PNG and
-SVG downloads. It also has a **2+ links (random)** mode: put several links in one QR code and each
-scan opens one of them at random. The links are packed into the `#` fragment of a `/r#…` URL on
-this site (fragments are never sent to the server), and `/r` picks one with Web Crypto and redirects.
+SVG downloads. It also has a **2+ links or text (random)** mode: put several links or text entries
+(such as KHQR payment strings) in one QR code and each scan picks one at random. The entries are
+packed into the `#` fragment of a `/r#…` URL on this site (fragments are never sent to the server):
+`/r` picks one with Web Crypto, opens http(s) links, and displays plain text with a Copy button.
 It runs entirely in the browser using [Lean QR](https://github.com/davidje13/lean-qr)
 ([MIT licence](public/licenses/lean-qr-MIT.txt)).
 
