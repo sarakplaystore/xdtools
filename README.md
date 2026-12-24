@@ -38,8 +38,9 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve dist/ on http://localhost:4173
 ```
 
-Needs Node 22.13 or newer. `npm run dev` and `npm run build` first copy the files pdf.js needs at run time
-(character maps, standard fonts) from `node_modules` into `public/pdfjs/`, which is not committed.
+Needs Node 22.13 or newer. `npm run dev` and `npm run build` first copy the runtime files from
+`node_modules`: pdf.js assets (character maps, standard fonts) into `public/pdfjs/` and
+`libheif.wasm` into `public/wasm/`. Neither folder is committed.
 
 ## Deployment
 
@@ -114,8 +115,10 @@ Turns iPhone `.HEIC`/`.HEIF` photos into JPG or PNG, entirely on the device.
   come out upright.
 - **Very large photos** — a 48 MP photo is bigger than iOS Safari's canvas limit, so it is scaled
   down to fit (12 MP photos stay at full size). The result is labelled when this happens.
-- Decoding uses **libheif** compiled to WebAssembly (LGPL-3.0), bundled into the page's own script
-  so it works offline; ZIP packaging uses **fflate** (MIT). Licence texts: `public/licenses/`.
+- Decoding uses **libheif** compiled to WebAssembly (LGPL-3.0), served as `/wasm/libheif.wasm` and
+  compiled asynchronously so iOS Safari's 4 KB synchronous-compile limit does not break iPhone
+  photos; it is cached for offline use. ZIP packaging uses **fflate** (MIT). Licence texts:
+  `public/licenses/`.
 
 ## Fonts shipped with the site
 

@@ -22,11 +22,45 @@ export interface DecodedPhoto {
 // context (the wrapper only frees a context when decode() is called again on the same decoder).
 let libPromise: Promise<HeifLib> | null = null;
 let decoder: HeifDecoder | null = null;
+let wasmLoader: (() => Promise<Uint8Array>) | null = null;
 
-/** Loads the embedded libheif module. Safe to call early to warm it up before the first convert. */
+/** Node tests inject the file reader; browsers fetch /wasm/libheif.wasm. */
+export function setHeifWasmLoader(loader: (() => Promise<Uint8Array>) | null): void {
+  wasmLoader = loader;
+}
+
+async function loadWasmBytes(): Promise<Uint8Array<ArrayBuffer>> {
+  if (wasmLoader) return new Uint8Array(await wasmLoader());
+  const url = `${import.meta.env.BASE_URL}wasm/libheif.wasm`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/**
+ * Loads libheif with asynchronous WebAssembly compilation.
+ *
+ * Safari on iOS rejects `new WebAssembly.Module(bytes)` on the main thread for modules larger than
+ * 4 KB, which made the embedded base64 bundle fail on every iPhone photo. Compiling with
+ * `WebAssembly.compile()` first and only instantiating the compiled module avoids that limit.
+ */
 export function loadHeif(): Promise<HeifLib> {
   if (!libPromise) {
-    libPromise = import('libheif-js/libheif-wasm/libheif-bundle.mjs').then((m) => m.default());
+    libPromise = (async () => {
+      const [glue, wasmBytes] = await Promise.all([
+        import('libheif-js/libheif-wasm/libheif.js'),
+        loadWasmBytes(),
+      ]);
+      const compiled = await WebAssembly.compile(wasmBytes);
+      return await glue.default({
+        wasmBinary: wasmBytes,
+        instantiateWasm(imports, success) {
+          const instance = new WebAssembly.Instance(compiled, imports);
+          success(instance, compiled);
+          return instance.exports;
+        },
+      });
+    })();
   }
   return libPromise;
 }
@@ -67,12 +101,24 @@ export async function decodeHeic(bytes: Uint8Array): Promise<DecodedPhoto> {
     if (width <= 0 || height <= 0) throw new HeicError('decode');
 
     const rgba = new Uint8ClampedArray(width * height * 4);
-    await new Promise<void>((resolve, reject) => {
-      image.display({ data: rgba, width, height }, (result) => {
-        if (result) resolve();
-        else reject(new HeicError('decode'));
-      });
-    });
+    // libheif-js's display() decodes inside a setTimeout and reports failures through console.log
+    // rather than its callback, so guard against a callback that never arrives.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        new Promise<void>((resolve, reject) => {
+          image.display({ data: rgba, width, height }, (result) => {
+            if (result) resolve();
+            else reject(new HeicError('decode'));
+          });
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new HeicError('decode', 'display timed out')), 60_000);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
     return { width, height, rgba, hasAlpha };
   } finally {
     for (const im of images) im.free();
