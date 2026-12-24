@@ -35,7 +35,8 @@ export function encodeQr(text: string): QrSingleResult {
 
 /** Encodes 2+ links or text entries into one QR that randomly picks one when scanned. */
 export function encodeRandomQr(entries: readonly string[], origin: string): QrRandomResult {
-  const filled = entries.map((entry) => entry.trim()).filter(Boolean);
+  // Blank entries are ignored; every non-blank entry is kept byte for byte, spaces included.
+  const filled = entries.filter((entry) => entry.trim().length > 0);
   if (filled.length < RANDOM_MIN_ENTRIES) {
     return { status: 'need-entries', bytes: 0, count: filled.length };
   }

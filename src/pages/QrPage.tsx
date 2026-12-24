@@ -166,10 +166,10 @@ export default function QrPage() {
                 {entries.map((entry, i) => (
                   <div className="qr-tool__link-row" key={i}>
                     <span className="qr-tool__link-num" aria-hidden="true">{i + 1}</span>
-                    <input
+                    <textarea
                       id={`qr-entry-${i}`}
                       className="input qr-tool__link-input"
-                      type="text"
+                      rows={1}
                       value={entry}
                       onChange={(e) => updateEntry(i, e.target.value)}
                       placeholder={t('qr.random.placeholder')}

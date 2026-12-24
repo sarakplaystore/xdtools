@@ -102,6 +102,25 @@ describe('2+ entries in one QR (random)', () => {
     expect(encodeRandomQr([khqr1, ''], origin)).toEqual({ status: 'need-entries', bytes: 0, count: 1 });
   });
 
+  it('keeps spaces, line breaks and every kind of text unchanged', () => {
+    const entries = [
+      '  hello world  ',
+      'សួស្ដី ពិភពលោក! @#$%^&*() 🌏',
+      'first line\n  second line \t',
+      '   ', // blank whitespace is ignored
+      khqr1,
+    ];
+    const result = readyRandom(entries, origin);
+    expect(result.count).toBe(4);
+    expect(decodeRandomLinkHash(new URL(result.url).hash)).toEqual([
+      '  hello world  ',
+      'សួស្ដី ពិភពលោក! @#$%^&*() 🌏',
+      'first line\n  second line \t',
+      khqr1,
+    ]);
+    expect(classifyEntry('  hello world  ')).toEqual({ kind: 'text', text: '  hello world  ' });
+  });
+
   it('produces a single QR for mixed text and links', () => {
     const result = readyRandom([khqr1, 'https://github.com/sarakplaystore/xdtools', khqr2], origin);
     expect(result.count).toBe(3);
