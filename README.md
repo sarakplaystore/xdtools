@@ -111,8 +111,7 @@ under `/assets/` that do not match a file return 404.
 
 Turns iPhone `.HEIC`/`.HEIF` photos into JPG or PNG, entirely on the device.
 
-- **Batch** — pick several photos at once; each is converted in turn and can be downloaded on its
-  own, or all together as a ZIP.
+- **Batch** — pick several photos at once; each is converted in turn and downloaded individually.
 - **JPG or PNG** — JPG with a quality slider for small, shareable files; PNG for lossless output.
 - **Orientation** — iPhone photos store rotation as `irot`/`imir`; libheif applies it, so portraits
   come out upright.
@@ -120,8 +119,7 @@ Turns iPhone `.HEIC`/`.HEIF` photos into JPG or PNG, entirely on the device.
   down to fit (12 MP photos stay at full size). The result is labelled when this happens.
 - Decoding uses **libheif** compiled to WebAssembly (LGPL-3.0), served as `/wasm/libheif.wasm` and
   compiled asynchronously so iOS Safari's 4 KB synchronous-compile limit does not break iPhone
-  photos; it is cached for offline use. ZIP packaging uses **fflate** (MIT). Licence texts:
-  `public/licenses/`.
+  photos; it is cached for offline use. Licence texts: `public/licenses/`.
 
 ## Fonts shipped with the site
 

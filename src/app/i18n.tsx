@@ -139,8 +139,7 @@ const en = {
   'heic.cancel': 'Cancel',
   'heic.done': 'Your photos are ready',
   'heic.download': 'Download',
-  'heic.download.all': 'Download all (ZIP)',
-  'heic.zipping': 'Preparing ZIP…',
+  'heic.done.hint': 'Download each converted photo from the list below.',
   'heic.again': 'Convert more photos',
   'heic.scaled': 'Reduced to fit this device',
   'heic.pending': 'Waiting',
@@ -336,7 +335,7 @@ const en = {
   'credit.thanks.title': 'Thank you, Cambodia',
   'credit.thanks.body': 'The Khmer OS fonts come from the KhmerOS project, written by Danh Hong and released by the Open Forum of Cambodia. Without that work, editing Khmer text in a PDF would still mean a font that quietly drops the subscripts.',
   'credit.licence': 'Fonts are redistributed unmodified under their own licences (Khmer OS: LGPL; Google Fonts: OFL).',
-  'credit.heic.licence': 'iPhone photo decoding uses libheif (LGPL-3.0) and ZIP packaging uses fflate (MIT), both bundled unmodified.',
+  'credit.heic.licence': 'iPhone photo decoding uses libheif (LGPL-3.0), bundled unmodified.',
   'credit.nav': 'Credit',
 };
 
@@ -479,8 +478,7 @@ const km: Partial<Record<Key, string>> = {
   'heic.cancel': 'បោះបង់',
   'heic.done': 'រូបភាពរបស់អ្នករួចរាល់',
   'heic.download': 'ទាញយក',
-  'heic.download.all': 'ទាញយកទាំងអស់ (ZIP)',
-  'heic.zipping': 'កំពុងរៀបចំ ZIP…',
+  'heic.done.hint': 'សូមទាញយករូបភាពនីមួយៗដែលបានបំប្លែង ពីបញ្ជីខាងក្រោម។',
   'heic.again': 'បំប្លែងរូបភាពផ្សេងទៀត',
   'heic.scaled': 'បានបង្រួមឱ្យសមនឹងឧបករណ៍នេះ',
   'heic.pending': 'កំពុងរង់ចាំ',
@@ -675,7 +673,7 @@ const km: Partial<Record<Key, string>> = {
   'credit.thanks.title': 'អរគុណ កម្ពុជា',
   'credit.thanks.body': 'ពុម្ពអក្សរ Khmer OS មកពីគម្រោង KhmerOS ដែលសរសេរដោយ ដាញ់ ហុង និងចេញផ្សាយដោយ Open Forum of Cambodia។ បើគ្មានការងារនោះទេ ការកែអក្សរខ្មែរក្នុង PDF នឹងនៅតែបាត់ជើងអក្សរដោយស្ងាត់ៗ។',
   'credit.licence': 'ពុម្ពអក្សរតរូវបានចែកចាយឡើងវិញដោយមិនកែប្រែ ក្រោមអាជ្ញាបណ្ណរងៗខ្ួន (Khmer OS: LGPL; Google Fonts: OFL)។',
-  'credit.heic.licence': 'ការបកស្រាយរូបភាព iPhone ប្រើ libheif (LGPL-3.0) ហើយការវេចខ្ចប់ ZIP ប្រើ fflate (MIT) ទាំងពីរបានបង្កប់ដោយមិនកែប្រែ។',
+  'credit.heic.licence': 'ការបកស្រាយរូបភាព iPhone ប្រើ libheif (LGPL-3.0) ដែលបានបង្កប់ដោយមិនកែប្រែ។',
   'credit.nav': 'ការលើកសរសើរ',
 };
 

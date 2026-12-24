@@ -1,13 +1,12 @@
 /** HEIC converter: pick iPhone photos → choose JPG or PNG → convert on this device → download. */
 import { DragEvent, useEffect, useRef, useState } from 'react';
-import { zipSync } from 'fflate';
 import { Key, useI18n } from '../../app/i18n';
 import { Link } from '../../app/router';
 import { IconBack, IconClose, IconHeic } from '../../components/icons';
 import { formatSize } from '../video/plan';
-import { triggerDownload, encodePhoto } from './convert';
+import { encodePhoto } from './convert';
 import { canDecode, decodeHeic, loadHeif } from './decode';
-import { DEFAULT_QUALITY, FORMATS, HeicError, OutputFormat, clampQuality, isHeicFile, outputName, uniqueName } from './plan';
+import { DEFAULT_QUALITY, FORMATS, HeicError, OutputFormat, clampQuality, isHeicFile, outputName } from './plan';
 import './heic.css';
 
 type Status = 'pending' | 'working' | 'done' | 'error';
@@ -47,7 +46,6 @@ export function HeicTool() {
   const [over, setOver] = useState(false);
   const [notice, setNotice] = useState<Key | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [zipping, setZipping] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const idRef = useRef(0);
   const cancelRef = useRef<{ cancelled: boolean } | null>(null);
@@ -135,26 +133,6 @@ export function HeicTool() {
     }
     cancelRef.current = null;
     setPhase('done');
-  };
-
-  const doneItems = items.filter((i) => i.status === 'done' && i.blob);
-
-  const downloadAll = async () => {
-    if (!doneItems.length) return;
-    setZipping(true);
-    try {
-      const used = new Set<string>();
-      const entries: Record<string, Uint8Array> = {};
-      for (const it of doneItems) {
-        const bytes = new Uint8Array(await it.blob!.arrayBuffer());
-        entries[uniqueName(it.name!, used)] = bytes;
-      }
-      // JPG and PNG are already compressed, so store them in the ZIP without recompressing.
-      const zip = zipSync(entries, { level: 0 });
-      triggerDownload(new Blob([zip as BlobPart], { type: 'application/zip' }), 'xdtools-photos.zip');
-    } finally {
-      setZipping(false);
-    }
   };
 
   const pendingCount = items.filter((i) => i.status === 'pending').length;
@@ -268,10 +246,8 @@ export function HeicTool() {
           {phase === 'done' && (
             <div className="hcard">
               <p className="hdone">{t('heic.done')}</p>
+              <p className="hquality__hint">{t('heic.done.hint')}</p>
               <div className="hcard__actions">
-                <button type="button" className="btn btn--dark btn--lg" onClick={downloadAll} disabled={zipping || !doneItems.length}>
-                  {zipping ? t('heic.zipping') : t('heic.download.all')}
-                </button>
                 <button type="button" className="linkbtn" onClick={reset}>
                   {t('heic.again')}
                 </button>
