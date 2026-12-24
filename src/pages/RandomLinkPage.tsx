@@ -2,56 +2,88 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { Link } from '../app/router';
 import { IconQr } from '../components/icons';
-import { pickDifferentRandom, pickRandom, decodeRandomLinkHash } from '../tools/qr/random';
+import { classifyEntry, decodeRandomLinkHash, pickDifferentRandom, pickRandom } from '../tools/qr/random';
 import '../tools/qr/qr.css';
 
-/** Opened by QR codes that hold 2+ links: picks one at random and redirects to it. */
+/** Opened by QR codes that hold 2+ entries: picks one at random, opens it or shows its text. */
 export default function RandomLinkPage() {
   const { t } = useI18n();
-  const [urls] = useState(() => decodeRandomLinkHash(window.location.hash));
-  const [picked, setPicked] = useState<string | null>(() => (urls.length ? pickRandom(urls) : null));
+  const [entries] = useState(() => decodeRandomLinkHash(window.location.hash));
+  const [picked, setPicked] = useState<string | null>(() => (entries.length ? pickRandom(entries) : null));
   const [redirecting, setRedirecting] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const choice = picked === null ? null : classifyEntry(picked);
+  const href = choice?.kind === 'url' ? choice.href : null;
 
   useEffect(() => {
-    if (!picked || !redirecting) return;
+    if (!href || !redirecting) return;
     const id = setTimeout(() => {
       try {
-        window.location.replace(picked);
+        window.location.replace(href);
       } catch {
         setRedirecting(false);
       }
     }, 250);
     return () => clearTimeout(id);
-  }, [picked, redirecting]);
+  }, [href, redirecting]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(id);
+  }, [copied]);
 
   const again = () => {
-    if (!picked || urls.length < 2) return;
-    setPicked(pickDifferentRandom(urls, picked));
+    if (!picked || entries.length < 2) return;
+    setPicked(pickDifferentRandom(entries, picked));
     setRedirecting(true);
+    setCopied(false);
+  };
+
+  const copy = async () => {
+    if (!choice) return;
+    try {
+      await navigator.clipboard.writeText(choice.kind === 'url' ? choice.href : choice.text);
+      setCopied(true);
+    } catch {
+      /* the text can still be selected by hand */
+    }
   };
 
   return (
     <section className="sec sec--top sec--center rand">
-      {picked ? (
+      <div className="rand__icon"><IconQr size={40} /></div>
+      {!choice ? (
         <>
-          <div className="rand__icon"><IconQr size={40} /></div>
+          <h1 className="h1">{t('rand.invalid.title')}</h1>
+          <p className="lead">{t('rand.invalid.text')}</p>
+          <Link to="/tools/qr" className="btn btn--dark">{t('rand.make')}</Link>
+        </>
+      ) : choice.kind === 'url' ? (
+        <>
           <h1 className="h1">{t('rand.title')}</h1>
-          <p className="lead">
-            {t('rand.sub').replace('{n}', String(urls.length))}
-          </p>
+          <p className="lead">{t('rand.sub').replace('{n}', String(entries.length))}</p>
           <div className="rand__actions">
-            <a className="btn btn--dark" href={picked}>{t('rand.open')}</a>
-            <button type="button" className="btn btn--ghost" onClick={again} disabled={urls.length < 2}>
+            <a className="btn btn--dark" href={choice.href}>{t('rand.open')}</a>
+            <button type="button" className="btn btn--ghost" onClick={again} disabled={entries.length < 2}>
               {t('rand.another')}
             </button>
           </div>
         </>
       ) : (
         <>
-          <div className="rand__icon"><IconQr size={40} /></div>
-          <h1 className="h1">{t('rand.invalid.title')}</h1>
-          <p className="lead">{t('rand.invalid.text')}</p>
-          <Link to="/tools/qr" className="btn btn--dark">{t('rand.make')}</Link>
+          <h1 className="h1">{t('rand.text.title')}</h1>
+          <p className="lead">{t('rand.text.sub').replace('{n}', String(entries.length))}</p>
+          <div className="rand__text">{choice.text}</div>
+          <div className="rand__actions">
+            <button type="button" className="btn btn--dark" onClick={copy}>
+              {copied ? t('rand.copied') : t('rand.copy')}
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={again} disabled={entries.length < 2}>
+              {t('rand.another')}
+            </button>
+          </div>
         </>
       )}
     </section>

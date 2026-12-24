@@ -1,32 +1,39 @@
 /**
- * Links for a "2+ URLs in one QR" code.
+ * Entries for a "2+ in one QR" code.
  *
- * A QR code can only hold one payload, so several links are packed into the fragment of a
- * `/r#<payload>` URL on this site. The fragment is never sent to the server (so the links stay
- * on the visitor's device), and the `/r` page picks one of them at random and redirects.
+ * A QR code can only hold one payload, so several entries (links or any plain text, such as
+ * KHQR payment strings) are packed into the fragment of a `/r#<payload>` URL on this site.
+ * The fragment is never sent to the server, and the `/r` page picks one entry at random:
+ * http(s) links are opened, anything else is shown as text to copy.
  */
 
 export const RANDOM_LINK_PATH = '/r';
-export const RANDOM_MIN_LINKS = 2;
-export const RANDOM_MAX_LINKS = 50;
+export const RANDOM_MIN_ENTRIES = 2;
+export const RANDOM_MAX_ENTRIES = 50;
 const RANDOM_MAX_BYTES = 4000;
+const FORMAT_VERSION = 1;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-/** Accepts http(s) addresses, adding `https://` when the scheme was left out. */
-export function normalizeLink(raw: string): string | null {
+export type RandomEntry =
+  | { kind: 'url'; text: string; href: string }
+  | { kind: 'text'; text: string };
+
+/** Explicit http(s) addresses are opened; all other text (KHQR, Khmer, codes) is shown as text. */
+export function classifyEntry(raw: string): RandomEntry {
   const value = raw.trim();
-  if (!value) return null;
-  const withScheme = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(value) ? value : `https://${value}`;
-  try {
-    const url = new URL(withScheme);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    if (!url.hostname) return null;
-    return url.href;
-  } catch {
-    return null;
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        return { kind: 'url', text: value, href: url.href };
+      }
+    } catch {
+      /* fall through: show as plain text */
+    }
   }
+  return { kind: 'text', text: raw };
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -48,38 +55,81 @@ function fromBase64Url(value: string): Uint8Array | null {
   }
 }
 
-export function encodeLinkList(urls: readonly string[]): string {
-  return toBase64Url(encoder.encode(urls.join('\n')));
+/** Length-prefixed UTF-8 entries, so arbitrary text round-trips byte for byte. */
+export function encodeEntryList(entries: readonly string[]): string {
+  const chunks: Uint8Array[] = [new Uint8Array([FORMAT_VERSION])];
+  for (const entry of entries) {
+    const bytes = encoder.encode(entry);
+    if (bytes.length > 0xffff) throw new Error('Entry too long');
+    chunks.push(new Uint8Array([bytes.length >> 8, bytes.length & 0xff]), bytes);
+  }
+  const out = new Uint8Array(chunks.reduce((n, chunk) => n + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return toBase64Url(out);
 }
 
-/** Returns the link list from a base64url fragment, or [] if it is damaged or unsafe. */
-export function decodeLinkList(encoded: string): string[] {
-  if (!encoded || encoded.length > 8000) return [];
-  const bytes = fromBase64Url(encoded);
-  if (!bytes || bytes.byteLength > RANDOM_MAX_BYTES) return [];
+function decodeVersioned(bytes: Uint8Array): string[] | null {
+  const entries: string[] = [];
+  let p = 1;
+  while (p < bytes.length) {
+    if (p + 2 > bytes.length) return null;
+    const length = (bytes[p] << 8) | bytes[p + 1];
+    p += 2;
+    if (p + length > bytes.length) return null;
+    try {
+      entries.push(decoder.decode(bytes.subarray(p, p + length)));
+    } catch {
+      return null;
+    }
+    p += length;
+    if (entries.length > RANDOM_MAX_ENTRIES) return null;
+  }
+  return entries;
+}
+
+/** QRs made before text was supported stored newline-separated http(s) URLs. */
+function decodeLegacy(bytes: Uint8Array): string[] | null {
   let text: string;
   try {
     text = decoder.decode(bytes);
   } catch {
-    return [];
+    return null;
   }
-  const urls: string[] = [];
-  for (const piece of text.split('\n')) {
-    if (!piece) continue;
-    const url = normalizeLink(piece);
-    if (!url) return [];
-    urls.push(url);
-    if (urls.length > RANDOM_MAX_LINKS) return [];
+  const entries = text.split('\n').filter((piece) => piece.length > 0);
+  if (entries.length < RANDOM_MIN_ENTRIES || entries.length > RANDOM_MAX_ENTRIES) return null;
+  for (const entry of entries) {
+    if (!/^https?:\/\//i.test(entry)) return null;
+    try {
+      const url = new URL(entry);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    } catch {
+      return null;
+    }
   }
-  return urls.length >= RANDOM_MIN_LINKS ? urls : [];
+  return entries;
 }
 
-export function buildRandomLinkUrl(origin: string, urls: readonly string[]): string {
-  return `${origin.replace(/\/+$/, '')}${RANDOM_LINK_PATH}#${encodeLinkList(urls)}`;
+/** Returns the entries from a base64url fragment, or [] if it is damaged or oversized. */
+export function decodeEntryList(encoded: string): string[] {
+  if (!encoded || encoded.length > 8000) return [];
+  const bytes = fromBase64Url(encoded);
+  if (!bytes || bytes.byteLength > RANDOM_MAX_BYTES) return [];
+  const entries = bytes[0] === FORMAT_VERSION ? decodeVersioned(bytes) : decodeLegacy(bytes);
+  if (!entries || entries.length < RANDOM_MIN_ENTRIES || entries.length > RANDOM_MAX_ENTRIES) return [];
+  if (entries.some((entry) => !entry.trim())) return [];
+  return entries;
+}
+
+export function buildRandomLinkUrl(origin: string, entries: readonly string[]): string {
+  return `${origin.replace(/\/+$/, '')}${RANDOM_LINK_PATH}#${encodeEntryList(entries)}`;
 }
 
 export function decodeRandomLinkHash(hash: string): string[] {
-  return decodeLinkList(hash.replace(/^#/, ''));
+  return decodeEntryList(hash.replace(/^#/, ''));
 }
 
 /** Uniform index, using Web Crypto's rejection sampling to avoid modulo bias. */

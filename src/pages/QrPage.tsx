@@ -3,28 +3,27 @@ import { useI18n } from '../app/i18n';
 import { Link } from '../app/router';
 import { IconBack, IconClose, IconDownload, IconQr, IconShield } from '../components/icons';
 import { encodeQr, encodeRandomQr, qrPngUrl, QR_MAX_BYTES } from '../tools/qr/encode';
-import { normalizeLink, RANDOM_MIN_LINKS } from '../tools/qr/random';
+import { RANDOM_MIN_ENTRIES } from '../tools/qr/random';
 import '../tools/qr/qr.css';
 
 type Mode = 'single' | 'random';
-const MAX_LINKS = 20;
+const MAX_ENTRIES = 20;
 
 export default function QrPage() {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('single');
   const [text, setText] = useState('');
-  const [links, setLinks] = useState<string[]>(['', '']);
+  const [entries, setEntries] = useState<string[]>(['', '']);
   const [downloadError, setDownloadError] = useState(false);
   const [copied, setCopied] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const single = useMemo(() => encodeQr(text), [text]);
-  const random = useMemo(() => encodeRandomQr(links, origin), [links, origin]);
+  const random = useMemo(() => encodeRandomQr(entries, origin), [entries, origin]);
   const result = mode === 'single' ? single : random;
   const tooLong = result.status === 'too-long';
-  const invalid = new Set(links.map((link, i) => (link.trim() && !normalizeLink(link) ? i : -1)).filter((i) => i >= 0));
-  const started = links.some((link) => link.trim());
+  const started = entries.some((entry) => entry.trim());
 
   useEffect(() => {
     if (!copied) return;
@@ -43,21 +42,21 @@ export default function QrPage() {
     setDownloadError(false);
   }
 
-  function updateLink(index: number, value: string) {
-    setLinks((prev) => prev.map((link, i) => (i === index ? value : link)));
+  function updateEntry(index: number, value: string) {
+    setEntries((prev) => prev.map((entry, i) => (i === index ? value : entry)));
     setDownloadError(false);
     setCopied(false);
   }
 
-  function addLink() {
-    if (links.length >= MAX_LINKS) return;
-    setLinks((prev) => [...prev, '']);
+  function addEntry() {
+    if (entries.length >= MAX_ENTRIES) return;
+    setEntries((prev) => [...prev, '']);
     setCopied(false);
   }
 
-  function removeLink(index: number) {
-    if (links.length <= RANDOM_MIN_LINKS) return;
-    setLinks((prev) => prev.filter((_, i) => i !== index));
+  function removeEntry(index: number) {
+    if (entries.length <= RANDOM_MIN_ENTRIES) return;
+    setEntries((prev) => prev.filter((_, i) => i !== index));
     setDownloadError(false);
     setCopied(false);
   }
@@ -91,16 +90,14 @@ export default function QrPage() {
 
   const notice = tooLong
     ? t('qr.tooLong')
-    : result.status === 'invalid-link'
-      ? t('qr.random.invalid')
-      : mode === 'random' && result.status === 'need-links' && started
-        ? t('qr.random.needTwo')
-        : null;
+    : mode === 'random' && result.status === 'need-entries' && started
+      ? t('qr.random.needTwo')
+      : null;
 
   const placeholder = tooLong
     ? t('qr.shorten')
     : mode === 'random'
-      ? result.status === 'invalid-link' ? t('qr.random.invalid') : t('qr.random.needTwo')
+      ? t('qr.random.needTwo')
       : t('qr.empty');
 
   return (
@@ -163,28 +160,26 @@ export default function QrPage() {
             </>
           ) : (
             <>
-              <label className="h2" htmlFor="qr-link-0">{t('qr.content')}</label>
+              <label className="h2" htmlFor="qr-entry-0">{t('qr.random.content')}</label>
               <p className="qr-tool__hint">{t('qr.random.hint')}</p>
               <div className="qr-tool__links">
-                {links.map((link, i) => (
+                {entries.map((entry, i) => (
                   <div className="qr-tool__link-row" key={i}>
                     <span className="qr-tool__link-num" aria-hidden="true">{i + 1}</span>
                     <input
-                      id={`qr-link-${i}`}
-                      className={'input qr-tool__link-input' + (invalid.has(i) ? ' is-invalid' : '')}
-                      type="url"
-                      inputMode="url"
-                      value={link}
-                      onChange={(e) => updateLink(i, e.target.value)}
-                      placeholder="https://example.com"
+                      id={`qr-entry-${i}`}
+                      className="input qr-tool__link-input"
+                      type="text"
+                      value={entry}
+                      onChange={(e) => updateEntry(i, e.target.value)}
+                      placeholder={t('qr.random.placeholder')}
                       aria-label={`${t('qr.random.link')} ${i + 1}`}
-                      aria-invalid={invalid.has(i) || undefined}
                     />
                     <button
                       type="button"
                       className="qr-tool__link-remove"
-                      disabled={links.length <= RANDOM_MIN_LINKS}
-                      onClick={() => removeLink(i)}
+                      disabled={entries.length <= RANDOM_MIN_ENTRIES}
+                      onClick={() => removeEntry(i)}
                       aria-label={`${t('qr.random.remove')} ${i + 1}`}
                       title={t('qr.random.remove')}
                     >
@@ -197,8 +192,8 @@ export default function QrPage() {
                 <button
                   type="button"
                   className="btn btn--ghost btn--sm"
-                  onClick={addLink}
-                  disabled={links.length >= MAX_LINKS}
+                  onClick={addEntry}
+                  disabled={entries.length >= MAX_ENTRIES}
                 >
                   + {t('qr.random.add')}
                 </button>
