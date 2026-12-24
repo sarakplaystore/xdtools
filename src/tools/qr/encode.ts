@@ -1,6 +1,10 @@
 import { correction, generate } from 'lean-qr';
 import { toSvgDataURL } from 'lean-qr/extras/svg';
-import { RANDOM_MAX_ENTRIES, RANDOM_MIN_ENTRIES, buildRandomLinkUrl } from './random';
+import {
+  RANDOM_MAX_ENTRIES,
+  RANDOM_MIN_ENTRIES,
+  randomIndex,
+} from './random';
 
 // Stay within a single QR code at medium error correction even for UTF-8 input.
 export const QR_MAX_BYTES = 2000;
@@ -18,7 +22,17 @@ export type QrRandomResult =
   | { status: 'empty'; bytes: number }
   | { status: 'need-entries'; bytes: number; count: number }
   | { status: 'too-long'; bytes: number }
-  | { status: 'ready'; bytes: number; count: number; url: string; code: QRCode; svgUrl: string };
+  | {
+      status: 'ready';
+      bytes: number;
+      count: number;
+      /** Index in the original `entries` array that was picked. */
+      index: number;
+      /** Exact text (or link) stored in the QR code. */
+      payload: string;
+      code: QRCode;
+      svgUrl: string;
+    };
 
 function makeQr(payload: string, bytes: number) {
   if (bytes > QR_MAX_BYTES) return { status: 'too-long', bytes } as const;
@@ -33,20 +47,27 @@ export function encodeQr(text: string): QrSingleResult {
   return makeQr(text, bytes);
 }
 
-/** Encodes 2+ links or text entries into one QR that randomly picks one when scanned. */
-export function encodeRandomQr(entries: readonly string[], origin: string): QrRandomResult {
-  // Blank entries are ignored; every non-blank entry is kept byte for byte, spaces included.
-  const filled = entries.filter((entry) => entry.trim().length > 0);
+/**
+ * Picks one of 2+ entries at random and puts its exact text (or link) in a single QR code.
+ * Scanning reveals that text directly — no redirect page or website URL in the QR.
+ */
+export function encodeRandomQr(entries: readonly string[], picked?: number): QrRandomResult {
+  const filled = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => entry.trim().length > 0);
   if (filled.length < RANDOM_MIN_ENTRIES) {
     return { status: 'need-entries', bytes: 0, count: filled.length };
   }
   if (filled.length > RANDOM_MAX_ENTRIES) return { status: 'too-long', bytes: 0 };
 
-  const payload = buildRandomLinkUrl(origin, filled);
+  const choice = picked === undefined
+    ? filled[randomIndex(filled.length)]
+    : (filled.find((item) => item.index === picked) ?? filled[randomIndex(filled.length)]);
+  const payload = choice.entry;
   const bytes = encoder.encode(payload).byteLength;
   const qr = makeQr(payload, bytes);
   if (qr.status !== 'ready') return qr;
-  return { ...qr, count: filled.length, url: payload };
+  return { ...qr, count: filled.length, index: choice.index, payload };
 }
 
 export function qrPngUrl(code: QRCode) {
