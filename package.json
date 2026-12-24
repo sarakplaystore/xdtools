@@ -21,6 +21,7 @@
     "@cantoo/pdf-lib": "2.11.1",
     "fflate": "^0.8.2",
     "harfbuzzjs": "1.6.4",
+    "lean-qr": "^2.7.4",
     "libheif-js": "^1.23.5",
     "mp4-muxer": "^5.2.2",
     "mp4box": "^2.5.0",

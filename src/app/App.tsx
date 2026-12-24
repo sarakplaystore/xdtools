@@ -15,6 +15,9 @@ const VideoPage = lazy(() => import('../pages/VideoPage').catch(recoverMissingCh
 // The HEIC converter carries the libheif decoder; it loads only when it is opened.
 const HeicPage = lazy(() => import('../pages/HeicPage').catch(recoverMissingChunk));
 
+const QrPage = lazy(() => import('../pages/QrPage').catch(recoverMissingChunk));
+
+export const QR_ROUTE = '/tools/qr';
 export const PDF_ROUTE = '/tools/pdf-editor';
 export const CREDIT_ROUTE = '/credit';
 export const VIDEO_ROUTE = '/tools/video';
@@ -140,6 +143,7 @@ export function App() {
   else if (isEditor) page = <PdfEditorPage />;
   else if (path === VIDEO_ROUTE) page = <VideoPage />;
   else if (path === HEIC_ROUTE) page = <HeicPage />;
+  else if (path === QR_ROUTE) page = <QrPage />;
   else page = <NotFound />;
   return (
     <>
