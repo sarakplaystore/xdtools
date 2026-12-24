@@ -17,8 +17,8 @@ function ready(text: string) {
   return result;
 }
 
-function readyRandom(entries: string[], origin = 'https://xdtools-pi.vercel.app') {
-  const result = encodeRandomQr(entries, origin);
+function readyRandom(entries: string[], picked?: number) {
+  const result = encodeRandomQr(entries, picked);
   if (result.status !== 'ready') throw new Error(`Expected a QR code, got ${result.status}`);
   return result;
 }
@@ -53,11 +53,57 @@ describe('QR Maker', () => {
   });
 });
 
-describe('2+ entries in one QR (random)', () => {
-  const origin = 'https://xdtools-pi.vercel.app';
-  const khqr1 = '00020101021130550009khqr@ppcb010801025544802010400123456780802KH';
-  const khqr2 = '502090156183910708000000163042430630123456789';
+describe('2+ entries in one QR (random pick)', () => {
+  const khqr1 = '00020101021130520009khqr@mscb01211499091997.21143699120210MBCambodia';
+  const khqr2 = '00020101021129440014lantonpay@lant01099691137330209LantonPay5204599953';
 
+  it('puts one of the entries directly into the QR — no website URL', () => {
+    const entries = [khqr1, khqr2];
+    const result = readyRandom(entries);
+    expect(entries).toContain(result.payload);
+    expect(result.index).toBe(entries.indexOf(result.payload));
+    expect(result.bytes).toBe(Buffer.byteLength(result.payload));
+    expect(result.svgUrl).toBe(ready(result.payload).svgUrl);
+    expect(result.payload).not.toMatch(/^https?:\/\//);
+  });
+
+  it('keeps spaces, line breaks, Khmer, emoji and symbols verbatim', () => {
+    const entries = [
+      '  hello world  ',
+      'សួស្ដី ពិភពលោក! @#$%^&*() 🌏',
+      'first line\n  second line \t',
+      khqr1,
+    ];
+    for (let i = 0; i < entries.length; i++) {
+      const result = readyRandom(entries, i);
+      expect(result.payload).toBe(entries[i]);
+      expect(result.index).toBe(i);
+      expect(result.svgUrl).toBe(ready(entries[i]).svgUrl);
+    }
+  });
+
+  it('can encode a picked http(s) link directly without a redirect hop', () => {
+    const entries = ['https://example.com/a?x=1', khqr1];
+    const result = readyRandom(entries, 0);
+    expect(result.payload).toBe('https://example.com/a?x=1');
+    expect(result.svgUrl).toBe(ready('https://example.com/a?x=1').svgUrl);
+  });
+
+  it('defaults to a random entry with a roughly uniform distribution', () => {
+    const entries = [khqr1, khqr2, 'third entry'];
+    const counts = [0, 0, 0];
+    for (let i = 0; i < 600; i++) counts[readyRandom(entries).index]++;
+    for (const count of counts) expect(count).toBeGreaterThan(100);
+  });
+
+  it('requires at least two non-empty entries and enforces the QR byte limit', () => {
+    expect(encodeRandomQr(['', '  '])).toEqual({ status: 'need-entries', bytes: 0, count: 0 });
+    expect(encodeRandomQr([khqr1, ''])).toEqual({ status: 'need-entries', bytes: 0, count: 1 });
+    expect(encodeRandomQr(['x'.repeat(QR_MAX_BYTES + 1), 'short'], 0).status).toBe('too-long');
+  });
+});
+
+describe('legacy /r redirect codes', () => {
   it('classifies explicit http(s) addresses as links and everything else as text', () => {
     expect(classifyEntry('  https://example.com/path?q=សួស្ដី  ')).toEqual({
       kind: 'url', text: 'https://example.com/path?q=សួស្ដី',
@@ -66,79 +112,31 @@ describe('2+ entries in one QR (random)', () => {
     expect(classifyEntry('http://localhost:3000/a')).toEqual({
       kind: 'url', text: 'http://localhost:3000/a', href: 'http://localhost:3000/a',
     });
-    for (const text of [khqr1, khqr2, 'សួស្ដី', 'javascript:alert(1)', 'example.com', 'mailto:a@b.co']) {
+    for (const text of ['  hello world  ', 'សួស្ដី', 'javascript:alert(1)', 'example.com', 'mailto:a@b.co']) {
       expect(classifyEntry(text)).toEqual({ kind: 'text', text });
     }
   });
 
-  it('round-trips KHQR strings, Khmer and links byte for byte in a /r# fragment', () => {
-    const entries = [khqr1, 'https://example.com/a?x=1', 'សួស្ដី 🌏\nsecond line'];
-    const payload = encodeEntryList(entries);
-    expect(payload).not.toContain(khqr1);
-    const url = `${origin}${RANDOM_LINK_PATH}#${payload}`;
-    const parsed = new URL(url);
-    expect(parsed.origin + parsed.pathname).toBe(origin + RANDOM_LINK_PATH);
-    expect(parsed.search).toBe('');
-    expect(decodeRandomLinkHash(parsed.hash)).toEqual(entries);
-  });
-
-  it('still decodes QRs made with the older URL-only format', () => {
+  it('round-trips versioned entries and still decodes old URL-only fragments', () => {
+    const entries = ['00020101021130520009khqr@mscb0121', 'សួស្ដី 🌏\nsecond line'];
+    expect(decodeRandomLinkHash('#' + encodeEntryList(entries))).toEqual(entries);
     const legacy = Buffer.from('https://example.com\nhttps://t.me/xdtools?start=1').toString('base64url');
     expect(decodeEntryList(legacy)).toEqual(['https://example.com', 'https://t.me/xdtools?start=1']);
+    expect(new URL(`https://example.org${RANDOM_LINK_PATH}#${encodeEntryList(entries)}`).search).toBe('');
   });
 
   it('rejects damaged, short, unsafe legacy or oversized fragments', () => {
     expect(decodeEntryList('')).toEqual([]);
     expect(decodeEntryList('!!!not-base64!!!')).toEqual([]);
     expect(decodeEntryList(encodeEntryList(['https://example.com']))).toEqual([]);
-    expect(decodeEntryList(encodeEntryList(['  ', khqr1]))).toEqual([]);
+    expect(decodeEntryList(encodeEntryList(['  ', 'https://example.com']))).toEqual([]);
     expect(decodeEntryList(Buffer.from('https://a.co\n'.repeat(1000)).toString('base64url'))).toEqual([]);
     expect(decodeEntryList(Buffer.from('javascript:alert(1)\nhttps://example.com').toString('base64url'))).toEqual([]);
     expect(decodeEntryList(Buffer.concat([Buffer.from([1, 0, 9]), Buffer.from('hello')]).toString('base64url'))).toEqual([]);
   });
 
-  it('requires at least two non-empty entries', () => {
-    expect(encodeRandomQr(['', ''], origin)).toEqual({ status: 'need-entries', bytes: 0, count: 0 });
-    expect(encodeRandomQr([khqr1, ''], origin)).toEqual({ status: 'need-entries', bytes: 0, count: 1 });
-  });
-
-  it('keeps spaces, line breaks and every kind of text unchanged', () => {
-    const entries = [
-      '  hello world  ',
-      'សួស្ដី ពិភពលោក! @#$%^&*() 🌏',
-      'first line\n  second line \t',
-      '   ', // blank whitespace is ignored
-      khqr1,
-    ];
-    const result = readyRandom(entries, origin);
-    expect(result.count).toBe(4);
-    expect(decodeRandomLinkHash(new URL(result.url).hash)).toEqual([
-      '  hello world  ',
-      'សួស្ដី ពិភពលោក! @#$%^&*() 🌏',
-      'first line\n  second line \t',
-      khqr1,
-    ]);
-    expect(classifyEntry('  hello world  ')).toEqual({ kind: 'text', text: '  hello world  ' });
-  });
-
-  it('produces a single QR for mixed text and links', () => {
-    const result = readyRandom([khqr1, 'https://github.com/sarakplaystore/xdtools', khqr2], origin);
-    expect(result.count).toBe(3);
-    expect(result.url.startsWith(`${origin}${RANDOM_LINK_PATH}#`)).toBe(true);
-    expect(result.bytes).toBe(Buffer.byteLength(result.url));
-    expect(result.svgUrl).toMatch(/^data:image\/svg\+xml;base64,/);
-    expect(decodeRandomLinkHash(new URL(result.url).hash)).toEqual([
-      khqr1, 'https://github.com/sarakplaystore/xdtools', khqr2,
-    ]);
-  });
-
-  it('reports too-long when the encoded list exceeds one QR code', () => {
-    const entries = Array.from({ length: 15 }, (_, i) => `https://example.com/very/long/path/with/query-${i}?data=${'x'.repeat(80)}`);
-    expect(encodeRandomQr(entries, origin).status).toBe('too-long');
-  });
-
-  it('picks uniformly at random and can pick a different entry on request', () => {
-    const entries = [khqr1, 'https://a.example', khqr2];
+  it('picks uniformly at random', () => {
+    const entries = ['first', 'second', 'third'];
     const counts = [0, 0, 0];
     for (let i = 0; i < 600; i++) counts[entries.indexOf(pickRandom(entries))]++;
     for (const count of counts) expect(count).toBeGreaterThan(100);

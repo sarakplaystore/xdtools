@@ -102,6 +102,8 @@
   flex: 1 1 auto; min-width: 0; height: auto; min-height: 40px; padding: 8px 12px;
   resize: vertical; line-height: 1.5;
 }
+.qr-tool__link-row.is-picked .qr-tool__link-num { background: var(--ink); color: #fff; }
+.qr-tool__link-row.is-picked .qr-tool__link-input { border-color: var(--blue); }
 .qr-tool__link-remove {
   flex: none; width: 34px; height: 34px; margin-top: 3px; display: grid; place-items: center;
   border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--ink-2);
@@ -109,10 +111,13 @@
 .qr-tool__link-remove:hover:not(:disabled) { background: #fff5f5; color: var(--red); border-color: #f3c6c8; }
 .qr-tool__link-remove:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.qr-tool__encoded { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.qr-tool__encoded { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .qr-tool__encoded-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.qr-tool__encoded-row { display: flex; align-items: center; gap: 8px; }
-.qr-tool__encoded-input { flex: 1 1 auto; min-width: 0; height: 36px; font-size: 12.5px; color: var(--ink-2); }
+.qr-tool__encoded-input {
+  width: 100%; height: auto; min-height: 44px; padding: 8px 10px; resize: none;
+  font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere;
+}
+.qr-tool__encoded-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .qr-tool__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .qr-tool__actions .btn { flex: 1 0 auto; }

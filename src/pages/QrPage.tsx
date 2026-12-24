@@ -3,7 +3,7 @@ import { useI18n } from '../app/i18n';
 import { Link } from '../app/router';
 import { IconBack, IconClose, IconDownload, IconQr, IconShield } from '../components/icons';
 import { encodeQr, encodeRandomQr, qrPngUrl, QR_MAX_BYTES } from '../tools/qr/encode';
-import { RANDOM_MIN_ENTRIES } from '../tools/qr/random';
+import { RANDOM_MIN_ENTRIES, pickRandom } from '../tools/qr/random';
 import '../tools/qr/qr.css';
 
 type Mode = 'single' | 'random';
@@ -14,16 +14,25 @@ export default function QrPage() {
   const [mode, setMode] = useState<Mode>('single');
   const [text, setText] = useState('');
   const [entries, setEntries] = useState<string[]>(['', '']);
+  const [picked, setPicked] = useState<number | null>(null);
   const [downloadError, setDownloadError] = useState(false);
   const [copied, setCopied] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   const single = useMemo(() => encodeQr(text), [text]);
-  const random = useMemo(() => encodeRandomQr(entries, origin), [entries, origin]);
+  const random = useMemo(() => encodeRandomQr(entries, picked ?? undefined), [entries, picked]);
   const result = mode === 'single' ? single : random;
   const tooLong = result.status === 'too-long';
   const started = entries.some((entry) => entry.trim());
+
+  // Keep the chosen entry stable while editing; re-roll only when the pick becomes invalid.
+  useEffect(() => {
+    if (random.status === 'ready') {
+      if (picked !== random.index) setPicked(random.index);
+    } else if (picked !== null) {
+      setPicked(null);
+    }
+  }, [random, picked]);
 
   useEffect(() => {
     if (!copied) return;
@@ -57,6 +66,17 @@ export default function QrPage() {
   function removeEntry(index: number) {
     if (entries.length <= RANDOM_MIN_ENTRIES) return;
     setEntries((prev) => prev.filter((_, i) => i !== index));
+    setPicked(null);
+    setDownloadError(false);
+    setCopied(false);
+  }
+
+  function rollAnother() {
+    const choices = entries
+      .map((entry, i) => (entry.trim() && i !== picked ? i : -1))
+      .filter((i) => i >= 0);
+    if (choices.length < 1) return;
+    setPicked(pickRandom(choices));
     setDownloadError(false);
     setCopied(false);
   }
@@ -78,13 +98,13 @@ export default function QrPage() {
     }
   }
 
-  async function copyLink() {
+  async function copyPayload() {
     if (random.status !== 'ready') return;
     try {
-      await navigator.clipboard.writeText(random.url);
+      await navigator.clipboard.writeText(random.payload);
       setCopied(true);
     } catch {
-      /* the link can still be selected by hand */
+      /* the text can still be selected by hand */
     }
   }
 
@@ -164,7 +184,10 @@ export default function QrPage() {
               <p className="qr-tool__hint">{t('qr.random.hint')}</p>
               <div className="qr-tool__links">
                 {entries.map((entry, i) => (
-                  <div className="qr-tool__link-row" key={i}>
+                  <div
+                    className={'qr-tool__link-row' + (random.status === 'ready' && random.index === i ? ' is-picked' : '')}
+                    key={i}
+                  >
                     <span className="qr-tool__link-num" aria-hidden="true">{i + 1}</span>
                     <textarea
                       id={`qr-entry-${i}`}
@@ -231,17 +254,21 @@ export default function QrPage() {
           </div>
           {mode === 'random' && random.status === 'ready' && (
             <div className="qr-tool__encoded">
-              <label className="qr-tool__encoded-label" htmlFor="qr-encoded-url">{t('qr.random.encoded')}</label>
-              <div className="qr-tool__encoded-row">
-                <input
-                  id="qr-encoded-url"
-                  className="input qr-tool__encoded-input"
-                  readOnly
-                  value={random.url}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <button type="button" className="btn btn--ghost btn--sm" onClick={copyLink}>
+              <label className="qr-tool__encoded-label" htmlFor="qr-payload">{t('qr.random.payload')}</label>
+              <textarea
+                id="qr-payload"
+                className="input qr-tool__encoded-input"
+                readOnly
+                rows={2}
+                value={random.payload}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <div className="qr-tool__encoded-actions">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={copyPayload}>
                   {copied ? t('qr.random.copied') : t('qr.random.copy')}
+                </button>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={rollAnother}>
+                  {t('qr.random.another')}
                 </button>
               </div>
             </div>
